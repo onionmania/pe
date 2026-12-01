@@ -120,11 +120,13 @@
     for (const [date, periods] of Object.entries(yd.schedule)) {
       if (date < r.start || date > r.end || PE.isWeekend(date) || off.has(date)) continue;
       for (const key of Object.values(periods)) { const e = (by[key] = by[key] || { planned: 0, done: 0 }); e.planned++; if (date <= today) e.done++; }
-      /* 합반 수업: 같은 글자(A·B)로 묶인 교시는 여러 반을 함께 불러서 해요. 묶인 시간 전체가 각 반의 수업 시간이 돼요 */
+      /* 합반 수업: 같은 글자(A·B)로 묶인 교시는 여러 반을 함께 불러서 해요.
+         묶인 반은 그날 묶인 시간만 수업한 걸로 쳐요 (묶음 밖의 자기 교시는 이 시간에 몰아서 한 것이라 빼요) */
       const jm = (yd.joint || {})[date]; if (!jm) continue;
       const groups = {}; for (const [p, g] of Object.entries(jm)) if (periods[p]) (groups[g] = groups[g] || []).push(periods[p]);
-      for (const keys of Object.values(groups)) { if (new Set(keys).size < 2) continue;
-        for (const key of new Set(keys)) { const own = keys.filter((x) => x === key).length; const e = (by[key] = by[key] || { planned: 0, done: 0 }); e.extra = (e.extra || 0) + keys.length - own; if (date <= today) e.extraDone = (e.extraDone || 0) + keys.length - own; } }
+      const real = {}; /* 반 → 합반으로 처리된 그날 시간 */
+      for (const keys of Object.values(groups)) { if (new Set(keys).size < 2) continue; for (const key of new Set(keys)) real[key] = (real[key] || 0) + keys.length; }
+      for (const [key, n] of Object.entries(real)) { const own = Object.values(periods).filter((x) => x === key).length; const d = n - own; if (!d) continue; const e = by[key]; e.extra = (e.extra || 0) + d; if (date <= today) e.extraDone = (e.extraDone || 0) + d; }
     }
     return by;
   };

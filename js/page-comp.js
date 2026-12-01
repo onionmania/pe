@@ -103,7 +103,7 @@
   }
 
   /* 팀 나누기 화면 (대회 만들기 · 팀 수정에서 같이 써요) */
-  function TeamBoard({ students, classes, teams, setTeams, pool, setPool, lockCount }) {
+  function TeamBoard({ students, classes, teams, setTeams, pool, setPool, hold = [], setHold = () => {}, lockCount }) {
     const [pick, setPick] = useState(null); const [sepG, setSepG] = useState(false);
     const [drag, setDrag] = useState(null); const noClick = useRef(0);
     const chipDown = (e, id, from) => {
@@ -112,12 +112,12 @@
       const mv = (ev) => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return; moved = true; setDrag({ id, x: ev.clientX, y: ev.clientY, over: cardAt(ev) }); };
       const up = (ev) => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
         if (!moved) return; noClick.current = Date.now(); const to = ev.type === "pointerup" ? cardAt(ev) : null; setDrag(null);
-        if (to && to !== from) { setTeams((ts) => ts.map((t) => ({ ...t, members: t.id === to ? [...t.members, id] : t.members.filter((x) => x !== id) }))); setPool((p) => { const q = p.filter((x) => x !== id); return to === "pool" ? [...q, id] : q; }); } };
+        if (to && to !== from) { setTeams((ts) => ts.map((t) => ({ ...t, members: t.id === to ? [...t.members, id] : t.members.filter((x) => x !== id) }))); setPool((p) => { const q = p.filter((x) => x !== id); return to === "pool" ? [...q, id] : q; }); setHold((p) => { const q = p.filter((x) => x !== id); return to === "hold" ? [...q, id] : q; }); } };
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); };
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
     const setTeamCount = (k) => setTeams(k > teams.length ? [...teams, ...Array.from({ length: k - teams.length }, (_, i) => ({ id: PE.uid(), name: `${teams.length + i + 1}팀`, members: [] }))] : teams.slice(0, k));
     const pickDone = (ids) => { const keep = new Set(ids); const inTeam = new Set(teams.flatMap((t) => t.members).filter((x) => keep.has(x)));
-      setTeams(teams.map((t) => ({ ...t, members: t.members.filter((x) => keep.has(x)) }))); setPool([...pool.filter((x) => keep.has(x)), ...ids.filter((x) => !inTeam.has(x) && !pool.includes(x))]); };
+      setTeams(teams.map((t) => ({ ...t, members: t.members.filter((x) => keep.has(x)) }))); setHold(hold.filter((x) => keep.has(x))); setPool([...pool.filter((x) => keep.has(x)), ...ids.filter((x) => !inTeam.has(x) && !pool.includes(x) && !hold.includes(x))]); };
     const randomAssign = () => {
       const T = teams.length; const gOf = (id) => (byId.get(id) || {}).gender; const all = [...teams.flatMap((t) => t.members), ...pool]; const mem = teams.map(() => []);
       const ms = shuffleArr(all.filter((i) => gOf(i) === "M")), fs = shuffleArr(all.filter((i) => gOf(i) === "F")), rest = shuffleArr(all.filter((i) => gOf(i) !== "M" && gOf(i) !== "F"));
@@ -130,12 +130,13 @@
     return h`<div>
           ${lockCount ? null : h`<div className="set-row"><span><b>팀 수</b></span><${PE.Stepper} label="팀 수" min=${2} max=${32} value=${teams.length} onChange=${setTeamCount} /></div>`}
           <div className="team-auto"><${PE.Button} size="sm" onClick=${() => setPick("auto")}>${I("person")} 학생 선택<//><${PE.Seg} label="랜덤 배정 방식" value=${sepG ? "s" : "m"} onChange=${(v) => setSepG(v === "s")} options=${[{ value: "m", label: "남녀 섞어서" }, { value: "s", label: "남녀 따로" }]} /><${PE.Button} size="sm" disabled=${!(pool.length || teams.some((t) => t.members.length))} onClick=${randomAssign} title="누를 때마다 다시 섞어요">${I("wand")} 랜덤 배정<//></div>
-          <div data-team="pool" className=${cn("team-pool", drag && drag.over === "pool" && "drop")}><div className="pool-head"><b>미배정</b><span className="card-sub num">${pool.length}명</span>${gc(pool)}</div>${pool.length ? h`<div className="pool-chips">${pool.map((id) => byId.get(id)).filter(Boolean).map((x) => chip(x, "pool"))}</div>` : h`<span className="card-sub">‘학생 선택’으로 고른 학생이 여기에 모여요. 끌어서 팀에 넣거나 ‘랜덤 배정’을 눌러요.</span>`}</div>
+          <div className="team-pools"><div data-team="pool" className=${cn("team-pool", drag && drag.over === "pool" && "drop")}><div className="pool-head"><b>미배정</b><span className="card-sub num">${pool.length}명</span>${gc(pool)}</div>${pool.length ? h`<div className="pool-chips">${pool.map((id) => byId.get(id)).filter(Boolean).map((x) => chip(x, "pool"))}</div>` : h`<span className="card-sub">‘학생 선택’으로 고른 학생이 여기에 모여요. 끌어서 팀에 넣거나 ‘랜덤 배정’을 눌러요.</span>`}</div>
+            <div data-team="hold" className=${cn("team-pool hold", drag && drag.over === "hold" && "drop")}><div className="pool-head"><b>랜덤 제외</b><span className="card-sub num">${hold.length}명</span></div>${hold.length ? h`<div className="pool-chips">${hold.map((id) => byId.get(id)).filter(Boolean).map((x) => chip(x, "hold"))}</div>` : h`<span className="card-sub">랜덤 배정에서 빼고 직접 팀에 넣을 학생을 여기로 끌어요.</span>`}</div></div>
           <div className="team-grid">${teams.map((t, i) => h`<div key=${t.id} data-team=${t.id} className=${cn("team-card", drag && drag.over === t.id && "drop")}><div className="team-name"><input className="input" aria-label=${`${i + 1}번째 팀 이름`} value=${t.name} onChange=${(e) => setTeams(teams.map((x) => (x.id === t.id ? { ...x, name: e.target.value } : x)))} />${gc(t.members, true)}</div>
             <button type="button" className="team-mem" onClick=${() => { if (Date.now() - noClick.current > 300) setPick(t.id); }}>${t.members.length ? h`<span className="team-chips">${t.members.map((id) => byId.get(id)).filter(Boolean).map((x) => chip(x, t.id))}</span>` : h`<em>${I("plus", "")} 학생 넣기</em>`}</button></div>`)}</div>
       ${drag && byId.get(drag.id) ? ReactDOM.createPortal(h`<span className=${cn("sp-chip ghost", byId.get(drag.id).gender)} style=${{ left: drag.x, top: drag.y }}><small className="num">${byId.get(drag.id).grade}-${byId.get(drag.id).klass}</small><b><${PE.Nm} name=${byId.get(drag.id).name} /></b></span>`, document.body) : null}
-      ${pick === "auto" ? h`<${PE.StudentPicker} title="참가 학생" students=${students} classes=${classes} value=${[...teams.flatMap((t) => t.members), ...pool]} onClose=${() => setPick(null)} onDone=${(ids) => { pickDone(ids); setPick(null); }} />` : null}
-      ${pick && pick !== "auto" ? h`<${PE.StudentPicker} tagOf=${Object.fromEntries(teams.filter((t) => t.id !== pick).flatMap((t) => t.members.map((id) => [id, t.name])))} title=${(teams.find((t) => t.id === pick) || {}).name + " 학생"} students=${students} classes=${classes} value=${(teams.find((t) => t.id === pick) || { members: [] }).members} onClose=${() => setPick(null)} onDone=${(ids) => { setPool(pool.filter((x) => !ids.includes(x))); setTeams(teams.map((t) => (t.id === pick ? { ...t, members: ids } : { ...t, members: t.members.filter((x) => !ids.includes(x)) }))); setPick(null); }} />` : null}</div>`;
+      ${pick === "auto" ? h`<${PE.StudentPicker} title="참가 학생" students=${students} classes=${classes} value=${[...teams.flatMap((t) => t.members), ...pool, ...hold]} onClose=${() => setPick(null)} onDone=${(ids) => { pickDone(ids); setPick(null); }} />` : null}
+      ${pick && pick !== "auto" ? h`<${PE.StudentPicker} tagOf=${Object.fromEntries(teams.filter((t) => t.id !== pick).flatMap((t) => t.members.map((id) => [id, t.name])))} title=${(teams.find((t) => t.id === pick) || {}).name + " 학생"} students=${students} classes=${classes} value=${(teams.find((t) => t.id === pick) || { members: [] }).members} onClose=${() => setPick(null)} onDone=${(ids) => { setPool(pool.filter((x) => !ids.includes(x))); setHold(hold.filter((x) => !ids.includes(x))); setTeams(teams.map((t) => (t.id === pick ? { ...t, members: ids } : { ...t, members: t.members.filter((x) => !ids.includes(x)) }))); setPick(null); }} />` : null}</div>`;
   }
 
   function CompWizard({ students, classes, onClose, onCreate }) {
@@ -143,7 +144,7 @@
     const [d, setD] = useState({ name: "", format: "league", legs: 1, pts: { w: 2, d: 1, l: 0 }, draw: false, tie: "diff", third: false, seed: "random", scoring: "score", useTarget: false, target: 11, sets: 3, courts: 1, unit: "individual" });
     const [people, setPeople] = useState([]); const [cls, setCls] = useState([]);
     const [teams, setTeams] = useState(() => [1, 2, 3, 4].map((n) => ({ id: PE.uid(), name: `${n}팀`, members: [] })));
-    const [pool, setPool] = useState([]);
+    const [pool, setPool] = useState([]); const [hold, setHold] = useState([]);
     const set = (k, v, x) => setD({ ...d, [k]: v, ...(x || {}) });
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
     const STEPS = ["대회 방식", "참가 단위", "경기 규칙", "참가자"];
@@ -173,7 +174,7 @@
         ${d.unit === "class" ? h`<div className="field"><label>참가 학급</label><div className="cc-wrap md"><div className="cc-row">${classes.map((c) => h`<button key=${c.key} type="button" className="cc" style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} aria-pressed=${cls.includes(c.key)} onClick=${() => setCls(cls.includes(c.key) ? cls.filter((x) => x !== c.key) : [...cls, c.key])}>${c.key}</button>`)}</div></div>
           ${!classes.length ? h`<p className="card-sub">기본 설정에서 담당 학급을 먼저 골라 주세요.</p>` : null}</div>` : null}
         ${d.unit === "individual" ? h`<${PE.StudentPickBody} students=${students} classes=${classes} sel=${people} setSel=${setPeople} />` : null}
-        ${d.unit === "team" ? h`<${TeamBoard} students=${students} classes=${classes} teams=${teams} setTeams=${setTeams} pool=${pool} setPool=${setPool} />` : null}
+        ${d.unit === "team" ? h`<${TeamBoard} students=${students} classes=${classes} teams=${teams} setTeams=${setTeams} pool=${pool} setPool=${setPool} hold=${hold} setHold=${setHold} />` : null}
         <p className="wiz-note num">${n < 2 ? "참가자를 둘 이상 골라 주세요." : h`참가 <b>${n}</b>${d.unit === "class" ? "학급" : d.unit === "team" ? "팀" : "명"} · 모두 <b>${games}경기</b>${!isL && (n & (n - 1)) ? ` · 부전승 ${makeSlots(entrants).length - n}` : ""}`}</p></div>` : null}
       <div className="dialog-foot"><div>${step > 0 ? h`<${PE.Button} onClick=${() => setStep(step - 1)}>이전<//>` : null}</div>
         <div><${PE.Button} onClick=${onClose}>취소<//>${step < 3 ? h`<${PE.Button} variant="primary" disabled=${!ok} onClick=${() => setStep(step + 1)}>다음<//>` : h`<${PE.Button} variant="primary" disabled=${!ok} onClick=${create}>대회 만들기<//>`}</div></div><//>`;
@@ -183,9 +184,9 @@
   /* 팀 대회: 대회 만들기의 팀 나누기 화면으로 고쳐요 */
   function TeamEdit({ c, students, onClose, onSave }) {
     const S = PE.useStore(); const classes = PE.myClasses(S.yd);
-    const [teams, setTeams] = useState(() => c.entrants.map((e) => ({ id: e.id, name: e.name, members: e.members || [] }))); const [pool, setPool] = useState([]);
+    const [teams, setTeams] = useState(() => c.entrants.map((e) => ({ id: e.id, name: e.name, members: e.members || [] }))); const [pool, setPool] = useState([]); const [hold, setHold] = useState([]);
     return h`<${PE.Dialog} open=${true} onClose=${onClose} wide><h2>팀 수정</h2>
-      <div className="wiz-body"><${TeamBoard} students=${students} classes=${classes} teams=${teams} setTeams=${setTeams} pool=${pool} setPool=${setPool} lockCount=${true} />
+      <div className="wiz-body"><${TeamBoard} students=${students} classes=${classes} teams=${teams} setTeams=${setTeams} pool=${pool} setPool=${setPool} hold=${hold} setHold=${setHold} lockCount=${true} />
         <p className="wiz-note">팀 수는 대진이 이미 만들어져 있어서 바꿀 수 없어요. 경기 기록은 그대로예요.${pool.length ? ` 미배정 ${pool.length}명은 대회에서 빠져요.` : ""}</p></div>
       <div className="dialog-foot"><div></div><div><${PE.Button} onClick=${onClose}>취소<//><${PE.Button} variant="primary" onClick=${() => onSave(teams)}>저장<//></div></div><//>`;
   }
@@ -342,7 +343,7 @@
             <${PE.Button} icon size="sm" aria-label="보관함으로 보내기" title="보관함으로 보내기" onClick=${() => setDel(true)}>${I("archive")}<//></div></div>
         <div className="cd-prog"><${PE.Bar} pctText pct=${pct} runner=${S.state.prefs.runner !== false ? "kid" : false} label="대회 진행률" />${champ ? h`<span className="champ">${I("trophy")} 우승 ${champ}</span>` : null}</div></section>
 
-      ${isL && c.unit === "individual" ? null : ENT}
+      ${isL && c.unit !== "class" ? null : ENT}
       ${isL ? h`<div className="comp-cols">
         <section className="card"><div className="card-head tight"><div className="card-title">순위표</div></div>
           <div className="paps-scroll"><table className="rank-t"><thead><tr><th>순위</th><th className="l">참가자</th><th>경기</th><th>승</th>${c.draw ? h`<th>무</th>` : null}<th>패</th>${showFA ? h`<th>득</th><th>실</th><th>차</th>` : null}<th>승점</th></tr></thead>
@@ -362,6 +363,7 @@
       ${teamEd ? h`<${TeamEdit} c=${c} students=${students} onClose=${() => setTeamEd(null)} onSave=${(ts) => { upd((x) => ({ ...x, entrants: x.entrants.map((q) => { const t = ts.find((y) => y.id === q.id); return t ? { ...q, name: t.name.trim() || q.name, members: t.members } : q; }) })); setTeamEd(null); }} />` : null}
       ${editOpen ? h`<${CompEdit} c=${c} onClose=${() => setEditOpen(false)} onSave=${saveEdit} />` : null}
       <${PE.Popover} open=${!!menu} at=${menu} onClose=${() => setMenu(null)}>${menu ? h`<div className="pop-head"><b>${nm(menu.id)}</b></div>
+        ${c.unit === "team" ? (() => { const en = c.entrants.find((e) => e.id === menu.id); const ms = en ? en.members.map((id) => byId.get(id)).filter(Boolean) : []; return h`<div className="pop-mem"><span className="card-sub num">팀원 ${ms.length}명</span>${ms.length ? h`<div className="pop-mem-l">${ms.map((x) => h`<span key=${x.id} className="pm">${x.name}</span>`)}</div>` : h`<span className="card-sub">아직 팀원이 없어요</span>`}</div>`; })() : null}
         <div className="flag-btns"><button type="button" className="flag out" aria-pressed=${!!out[menu.id]} onClick=${() => flag("out", menu.id)}>${I("userx")} 불참</button>
           ${true ? h`<button type="button" className="flag big" aria-pressed=${!!big[menu.id]} onClick=${() => flag("big", menu.id)}>${I("flame")} 빅매치</button>` : null}${c.unit === "team" ? h`<button type="button" className="flag" onClick=${() => { setTeamEd(menu.id); setMenu(null); }}>${I("pencil")} 팀 수정</button>` : null}</div>` : null}<//>
       ${m ? h`<${ResultDialog} key=${m.key} c=${c} m=${m} nm=${nm} onClose=${() => setM(null)} onSave=${save} />` : null}

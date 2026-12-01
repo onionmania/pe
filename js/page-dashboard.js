@@ -16,17 +16,17 @@
     let status = "";
     if (st.state === "during") status = "진행 중"; else if (st.state === "before") status = `개학까지 ${dday(PE.diffDays(today, sem.start))}`; else if (st.state === "after") status = inBreak ? "방학 중" : "종료";
     if (inBreak && yd.sem2.start) status = `2학기 개학까지 ${dday(PE.diffDays(today, yd.sem2.start))}`;
-    return h`<section className="card">
+    return h`<section className="card hero-card">
       <div className="card-head tight">
-        <div className="card-title" style=${{ fontSize: "var(--fs-lg)", fontWeight: "var(--heading-weight)" }}>${year}학년도 ${which}학기 진행 현황</div></div>
-      ${st.state === "unset" ? h`<p className="empty-note">${which}학기 기간이 아직 없어요. <a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 정해 주세요.</p>` : h`<div>
-        <div className="hero-top"><div className="big-pct num">${st.pct}<small>%</small></div><span className="badge">${status}</span>
-          <div className="hero-stats">
-            <div><span>지난 수업일</span><b className="num">${st.done}<em>/${st.total}일</em></b></div>
-            <div><span>남은 수업일</span><b className="num">${st.remaining}<em>일</em></b></div>
-            <div><span>${which === 2 ? "학기 종료까지" : "방학까지"}</span><b className="num">${toEnd == null ? "–" : dday(toEnd)}</b></div></div></div>
-        <${PE.Bar} size="lg" pct=${st.pct} runner=${S_runner} label=${which + "학기 진행률"} />
-        <div className="bar-scale num"><span>${PE.fmt(sem.start)}</span><span>${PE.fmt(sem.end)}</span></div></div>`}
+        <div className="card-title" style=${{ fontSize: "var(--fs-lg)", fontWeight: "var(--heading-weight)" }}>${year}학년도 ${which}학기 진행 현황</div>${st.state === "unset" ? null : h`<span className="badge">${status}</span>`}</div>
+      ${st.state === "unset" ? h`<p className="empty-note">${which}학기 기간이 아직 없어요. <a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 정해 주세요.</p>` : h`<${React.Fragment}>
+        <div className="hero-main"><div className="big-pct num">${st.pct}<small>%</small></div>
+          <div className="hero-bar"><${PE.Bar} size="lg" pct=${st.pct} runner=${S_runner} label=${which + "학기 진행률"} />
+            <div className="bar-scale num"><span>${PE.fmt(sem.start)}</span><span>${PE.fmt(sem.end)}</span></div></div></div>
+        <div className="hero-stats">
+          <div><span>지난 수업일</span><b className="num">${st.done}<em>/${st.total}일</em></b></div>
+          <div><span>남은 수업일</span><b className="num">${st.remaining}<em>일</em></b></div>
+          <div><span>${which === 2 ? "학기 종료까지" : "방학까지"}</span><b className="num">${toEnd == null ? "–" : dday(toEnd)}</b></div></div><//>`}
     </section>`;
   }
 

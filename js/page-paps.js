@@ -134,20 +134,22 @@
     const read = async (file) => {
       if (!file) return; setErr(""); setInfo(null);
       try {
-        const sheets = await PE.readXlsx(await file.arrayBuffer()); const fm = allFieldMap(); const by = {}; let skipped = 0, vals = 0;
+        const sheets = await PE.readXlsx(await file.arrayBuffer()); const fm = allFieldMap(); const by = {}; let skipped = 0, vals = 0; const probs = [], badv = [], unk = new Set();
         for (const sh of sheets) {
           const head = (sh.rows[0] || []).map(norm); const iGr = head.indexOf("학년"), iK = head.indexOf("반"), iNo = head.indexOf("번호"), iNm = head.indexOf("이름");
           if (iGr < 0 || iK < 0 || (iNo < 0 && iNm < 0)) continue;
-          const cols = head.map((n, i) => ({ k: fm.get(n), i })).filter((c) => c.k);
+          const cols = head.map((n, i) => ({ k: fm.get(n), i })).filter((c) => c.k); head.forEach((n, i) => { if (n && !fm.has(n) && ![iGr, iK, iNo, iNm].includes(i)) unk.add(sh.rows[0][i]); });
           for (const r of sh.rows.slice(1)) {
             if (r[iGr] === "" && r[iK] === "") continue;
             const g = parseInt(r[iGr], 10), k = parseInt(r[iK], 10); const no = iNo >= 0 ? Number(r[iNo]) : NaN; const nm = iNm >= 0 ? String(r[iNm] || "").trim() : "";
             const stu = students.find((x) => x.grade === g && x.klass === k && ((!Number.isNaN(no) && no > 0 && x.number === no) || (nm && x.name === nm && (Number.isNaN(no) || no <= 0))));
-            if (!stu) { skipped++; continue; }
-            for (const c of cols) { const raw = r[c.i]; if (raw === "" || raw == null) continue; const n = Number(String(raw).replace(",", ".")); if (!Number.isFinite(n) || n < 0) continue; (by[stu.id] = by[stu.id] || {})[c.k] = n; vals++; }
+            const lbl = `${g}-${k}${no > 0 ? " " + no + "번" : ""}${nm ? " " + nm : ""}`;
+            if (!stu) { skipped++; const o = no > 0 ? students.find((x) => x.grade === g && x.klass === k && x.number === no) : null; probs.push(Number.isFinite(g) && Number.isFinite(k) ? `${lbl}: 명렬표에 없는 학생이에요` : `${lbl || "빈 줄"}: 학년·반을 읽을 수 없어요`); continue; }
+            if (nm && no > 0 && stu.name !== nm) { skipped++; probs.push(`${g}-${k} ${no}번: 파일 '${nm}' ≠ 명렬표 '${stu.name}' (건너뜀)`); continue; }
+            for (const c of cols) { const raw = r[c.i]; if (raw === "" || raw == null) continue; const n = Number(String(raw).replace(",", ".")); if (!Number.isFinite(n) || n < 0) { badv.push(`${stu.name} · ${sh.rows[0][c.i]} '${raw}'`); continue; } (by[stu.id] = by[stu.id] || {})[c.k] = n; vals++; }
           }
         }
-        setInfo({ by, people: Object.keys(by).length, vals, skipped });
+        setInfo({ by, people: Object.keys(by).length, vals, skipped, probs, badv, unk: [...unk] });
       } catch (e) { setErr("읽을 수 없는 파일이에요. 양식 받기로 내려받은 엑셀 파일을 골라 주세요."); }
     };
     return h`<${PE.Dialog} open=${open} onClose=${close} mid><h2>업로드</h2>
@@ -158,7 +160,9 @@
         <${PE.Button} variant="primary" disabled=${!tpl.length} onClick=${() => { onTemplate(tpl); setTpl(null); }}>${I("download")} ${tpl.length}개 반 양식 내려받기<//></div>` : null}
       ${err ? h`<p className="form-err">${err}</p>` : null}
       ${info ? h`<div className="imp-sum"><span className="badge num">${info.people}명 · 기록 ${info.vals}칸</span>
-        ${info.skipped ? h`<p className="card-sub" style=${{ marginTop: 8 }}>학생을 찾지 못한 줄 ${info.skipped}건은 건너뛰어요.</p>` : null}
+        ${info.skipped ? h`<div className="imp-warn"><b>건너뛴 줄 ${info.skipped}건</b>${info.probs.slice(0, 6).map((t, i) => h`<span key=${i}>${t}</span>`)}${info.probs.length > 6 ? h`<span>… 외 ${info.probs.length - 6}건</span>` : null}</div>` : null}
+        ${info.badv.length ? h`<div className="imp-warn"><b>숫자가 아니라 빼놓은 칸 ${info.badv.length}건</b>${info.badv.slice(0, 4).map((t, i) => h`<span key=${i}>${t}</span>`)}${info.badv.length > 4 ? h`<span>… 외 ${info.badv.length - 4}건</span>` : null}</div>` : null}
+        ${info.unk.length ? h`<div className="imp-warn"><b>알 수 없는 제목 칸 (무시해요)</b><span>${info.unk.slice(0, 6).join(", ")}</span></div>` : null}
         ${info.people ? h`<p className="card-sub" style=${{ marginTop: 4 }}>파일에 적힌 칸만 덮어쓰고, 빈 칸은 기존 기록을 그대로 둬요.</p>` : null}</div>` : null}
       <div className="dialog-foot"><div></div><div><${PE.Button} onClick=${close}>취소<//><${PE.Button} variant="primary" disabled=${!info || !info.people} onClick=${() => { onApply(info.by); close(); }}>가져오기<//></div></div><//>`;
   }
