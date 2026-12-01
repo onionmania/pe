@@ -136,7 +136,7 @@
     const style = { "--slot": slots * 17 + "px", "--gt": `40px fit-content(180px) ${hideGender ? "" : "40px "}${fields.map(() => "fit-content(260px)").join(" ")}` };
     return h`<section className=${cn("card roster-panel", multi && "multi")} style=${{ "--tag": PE.GRADE_COLORS[cls.grade] }}>
       <div className="card-head tight">
-        <div className="card-title"><span className="rp-dot"></span>${cls.grade}학년 ${cls.klass}반 <span className="card-sub num">${list.length}명${boys || girls ? ` · 남 ${boys} · 여 ${girls}` : ""}</span></div>
+        <div className="card-title"><span className="rp-nm-w"><span className="rp-dot"></span>${cls.grade}학년 ${cls.klass}반</span> <span className="card-sub num">${list.length}명${boys || girls ? ` · 남 ${boys} · 여 ${girls}` : ""}</span></div>
         <div className="rp-actions">
           ${broken ? h`<${PE.Button} size="sm" onClick=${() => S.renumber(cls.grade, cls.klass)}>번호 재정렬<//>` : null}
           <${PE.Button} icon size="sm" variant="danger" aria-label="학생 모두 삭제" title="이 반 학생 모두 삭제" disabled=${!list.length} onClick=${() => onClear(cls)}>${I("trash")}<//>

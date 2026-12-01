@@ -66,8 +66,8 @@
       const from = cont ? PE.parse(r.start) : new Date(y, m - 1, 1), to = cont ? PE.parse(r.end) : new Date(y, m, 0);
       const keep = (s) => (cont ? s >= r.start && s <= r.end : s.slice(0, 7) === view);
       const mon = new Date(from); mon.setDate(from.getDate() - ((from.getDay() + 6) % 7));
-      const out = [];
-      while (mon <= to) { const row = []; for (let i = 0; i < 5; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); const s = PE.ymd(d); row.push(keep(s) ? s : null); } if (row.some(Boolean)) out.push(row); mon.setDate(mon.getDate() + 7); }
+      const out = []; const base0 = PE.parse(r.start); base0.setDate(base0.getDate() - ((base0.getDay() + 6) % 7));
+      while (mon <= to) { const row = []; for (let i = 0; i < 5; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); const s = PE.ymd(d); row.push(keep(s) ? s : null); } if (row.some(Boolean)) { row.wk = Math.round((mon - base0) / (7 * 864e5)) + 1; out.push(row); } mon.setDate(mon.getDate() + 7); }
       return out;
     }, [view, mode, r.start, r.end]);
     const pickMonth = (m) => { if (mode === "cont") { const el = document.getElementById("sc-m-" + m) || document.querySelector(`.sc-cell[data-date^="${m}-"]:not(.blank)`); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); } else setMonth(m); };
@@ -75,12 +75,13 @@
     const dividers = false; const seen = new Set();
     weeks.forEach((row, wi) => {
       if (dividers) for (const date of row) { if (date && !seen.has(date.slice(0, 7))) { seen.add(date.slice(0, 7)); scCells.push(h`<div key=${"m" + date} id=${"sc-m-" + date.slice(0, 7)} className="sc-month">${Number(date.slice(5, 7))}월</div>`); break; } }
+      scCells.push(h`<span key=${"wk" + wi} className="sc-wk num">${row.wk}<small>주</small></span>`);
       row.forEach((date, di) => {
         if (!date) { scCells.push(h`<div key=${wi + "-" + di} className="sc-cell blank"></div>`); return; }
-        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {};
+        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const jm = (yd.joint || {})[date] || {}; const jg = {}; for (const [p, g] of Object.entries(jm)) if (map[p]) (jg[g] = jg[g] || new Set()).add(map[p]); const jOn = Object.fromEntries(Object.entries(jm).filter(([p, g]) => map[p] && jg[g].size >= 2)); const jKeys = new Set(Object.keys(jOn).map((p) => map[p])); const hasJ = Object.keys(jOn).length > 0;
         scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
-          <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : null}</span>
-          ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${periods.map((p) => map[p] ? h`<${PE.ClassTag} key=${p} k=${map[p]} className="mini" />` : h`<span key=${p} className="slot-empty num">${p}교시</span>`)}</span>` : null}</button>`);
+          <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : hasJ && inRange ? h`<i className="sc-j" title="합반 수업이 있는 날">합</i>` : null}</span>
+          ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${periods.map((p) => map[p] ? h`<span key=${p} className=${cn("slot-w", jOn[p] && "j g" + jOn[p], hasJ && !jOn[p] && jKeys.has(map[p]) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`)}</span>` : null}</button>`);
       });
     });
 
@@ -104,12 +105,12 @@
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : h`
       <div className="tt-top">
         <section className="card">
-          <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("clock")}</span>기초 시간표 <span className="card-sub">내 한 주</span></div>
+          <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("clock")}</span>기초 시간표</div>
             ${sem === 2 ? h`<${PE.Button} size="sm" disabled=${!has1} onClick=${() => (hasWeekly ? setCopyOpen(true) : S.copyWeekly(1, 2))}>${I("copy")} 1학기 가져오기<//>` : null}</div>
           <div className="paint">
             <span className="paint-label">칠하기</span>
             <${ClassChips} classes=${classes} value=${paint} onPick=${(k) => setPaint(k)} />
-            <button type="button" className="cc erase" aria-pressed=${paint === "erase"} onClick=${() => setPaint(paint === "erase" ? null : "erase")}>${I("eraser", "")} 지우개</button></div>
+</div>
           <div className="tt">
             <span></span>${PE.DAYS.map((d, i) => h`<span className=${cn("tt-h", (new Date(today + "T00:00:00").getDay() || 7) === i + 1 && "now")} key=${d}>${d}</span>`)}
             ${periods.map((p) => h`<${React.Fragment} key=${p}><span className="tt-p num">${p}교시</span>${PE.DAYS.map((_, i) => { const day = i + 1; const key = (weekly[day] || {})[p];
@@ -118,13 +119,14 @@
         </section>
 
         <section className="card">
-          <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("clipboard")}</span>수업 시수 계산 <span className="card-sub">${sem}학기</span></div></div>
+          <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("clipboard")}</span>수업 시수 계산</div></div>
           <div className="hours">
             <div className="hours-h"><span>학급</span><span>목표</span><span>배정</span><span>차이</span><span title="합반 수업을 반영한 실제 수업 시간">실제 운영</span></div>
             ${rows.map((x) => h`<div className="hours-r" key=${x.key}><span><${PE.ClassTag} k=${x.key} /></span>
               <input className="input hours-in num" type="number" min="0" inputMode="numeric" placeholder="시수" aria-label=${x.key + " 목표 시수"} value=${x.target == null ? "" : x.target} onChange=${(e) => S.setHours(sem, x.key, e.target.value === "" ? null : Math.max(0, Math.floor(Number(e.target.value))))} />
-              <b className="num">${x.planned}</b>${diffCell(x)}<span className=${cn("actual num", x.extra > 0 && "up", x.extra < 0 && "down")}>${x.planned + x.extra}${x.extra ? h`<em>${x.extra > 0 ? "+" : ""}${x.extra}</em>` : null}</span></div>`)}
+              <b className="num">${x.planned}</b>${diffCell(x)}<span className=${cn("actual num", x.extra > 0 && "up", x.extra < 0 && "down")}>${x.extra ? h`<em>(${x.extra > 0 ? "+" : ""}${x.extra})</em>` : null}${x.planned + x.extra}</span></div>`)}
             <div className="hours-r total"><span>합계</span><b className="num">${totalTarget || "–"}</b><b className="num">${totalPlanned}</b><span></span><b className="num">${totalActual}</b></div></div>
+        ${(() => { const me = stats._me || { planned: 0, cut: 0 }; if (!me.planned) return null; return h`<div className="hours-me"><div className="l"><span>내 실제 수업 시수</span><span><b className=${cn("num", me.cut && "down")}>${me.planned - me.cut}</b><small> / 시간표 ${me.planned}시간${me.cut ? ` (-${me.cut})` : ""}</small></span></div>${me.cut ? h`<small>합반으로 내 수업이 ${me.cut}시간 줄었어요</small>` : null}</div>`; })()}
         </section>
       </div>
 
@@ -139,7 +141,7 @@
             <${PE.Cycle} label="수업 배열" value=${layout} onChange=${(v) => S.setPref("scLayout", v)} options=${[{ value: "col", label: "세로", icon: "rows" }, { value: "row", label: "가로", icon: "columns" }]} />
             <${PE.Button} size="sm" variant="danger" disabled=${!hasRange} title="이 학기 시간표를 모두 삭제해요" onClick=${() => setClearOpen(true)}>${I("trash")} 삭제<//>
             <${PE.Button} size="sm" variant="primary" disabled=${!hasRange || !hasWeekly} title="기초 시간표를 학기 전체 날짜에 채워 넣어요" onClick=${() => setApplyOpen(true)}>${I("wand")} 적용<//></div>
-          <div className="sc-head">${PE.DAYS.map((d) => h`<span key=${d}>${d}</span>`)}</div>
+          <div className="sc-head"><span></span>${PE.DAYS.map((d) => h`<span key=${d}>${d}</span>`)}</div>
           <div className=${cn("sc", layout, mode, dividers && "div")}>${scCells}</div></div>`}
       </section>`}
 
@@ -148,14 +150,14 @@
         <${PE.Button} size="sm" variant="danger" className="pop-del" onClick=${() => { setCellKey(cell.day, cell.period, null); setCell(null); }}>${I("trash")} 삭제<//>` : null}<//>
 
       <${PE.Dialog} open=${!!dayEdit} onClose=${() => setDayEdit(null)} fit>${dayEdit ? h`<h2>${PE.fmt(dayEdit, { dow: true })} 수업</h2>
-        <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>선택됨</span><span>학급 고르기</span></div>${periods.map((p) => h`<div className="day-row" key=${p}><span className="num">${p}교시</span><span className=${cn("day-now", !dayMap[p] && "empty")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</span><div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => setDay(p, k)} /></div></div>`)}</div>
-        ${(() => { const jm = (yd.joint || {})[dayEdit] || {}; const GL = ["A", "B"]; const used = periods.filter((p) => dayMap[p]);
+        <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>학급</span><span>학급 선택</span></div>${periods.map((p) => h`<div className="day-row" key=${p}><span className="num">${p}교시</span><span className=${cn("day-now", !dayMap[p] && "empty")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</span><div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => setDay(p, k)} /></div></div>`)}</div>
+        ${(() => { const jm = (yd.joint || {})[dayEdit] || {}; const GL = ["A", "B", "C"]; const used = periods.filter((p) => dayMap[p]);
           if (used.length < 2) return null;
-          const cycle = (p) => { const cur = jm[p]; const nx = !cur ? "A" : cur === "A" ? "B" : null; const next = { ...jm }; if (nx) next[p] = nx; else delete next[p]; S.setJoint(dayEdit, next); };
+          const cycle = (p) => { const cur = jm[p]; const nx = !cur ? "A" : cur === "A" ? "B" : cur === "B" ? "C" : null; const next = { ...jm }; if (nx) next[p] = nx; else delete next[p]; S.setJoint(dayEdit, next); };
           const groups = GL.map((g) => ({ g, ps: used.filter((p) => jm[p] === g) })).filter((x) => x.ps.length >= 2 && new Set(x.ps.map((p) => dayMap[p])).size >= 2);
           return h`<div className="joint"><div className="joint-h"><b>합반 수업</b></div>
-            <div className="joint-row">${used.map((p) => h`<button key=${p} type="button" className=${cn("joint-b", jm[p] && "on g" + jm[p])} aria-label=${`${p}교시 ${dayMap[p]} 합반 ${jm[p] || "안 함"}`} onClick=${() => cycle(p)}><small>${p}교시</small><b className="num">${dayMap[p]}</b><i>${jm[p] || "–"}</i></button>`)}</div>
-            ${groups.length ? h`<div className="joint-sum">${groups.map((x) => { const ks = [...new Set(x.ps.map((p) => dayMap[p]))]; const out = used.filter((p) => !jm[p] && ks.includes(dayMap[p])).map((p) => `${dayMap[p]} ${p}교시`); return h`<span key=${x.g}>${I("check", "")} ${ks.join("·")} 함께 ${x.ps[0]}~${x.ps[x.ps.length - 1]}교시 → 각 반 ${x.ps.length}시간${out.length ? h`<small> (${out.join(", ")}는 이 시간에 합쳐서 빼요)</small>` : null}</span>`; })}</div>` : null}</div>`; })()}
+            <div className="joint-row">${used.map((p) => { const ex = !jm[p] && groups.some((x) => x.ps.some((q) => dayMap[q] === dayMap[p])); return h`<button key=${p} type="button" className=${cn("joint-b", jm[p] && "on g" + jm[p], ex && "ex")} aria-label=${`${p}교시 ${dayMap[p]} 합반 ${jm[p] || (ex ? "제외" : "안 함")}`} onClick=${() => cycle(p)}><small>${p}교시</small><b className="num">${dayMap[p]}</b><i>${jm[p] || (ex ? "제외" : "–")}</i></button>`; })}</div>
+            <div className="joint-sum">${groups.map((x) => h`<span key=${x.g} className=${"gs g" + x.g}><b>${x.g}</b>${x.ps[0]}~${x.ps[x.ps.length - 1]}교시 · ${x.ps.length}시간</span>`)}</div></div>`; })()}
         <div className="dialog-foot"><div><${PE.Button} onClick=${() => S.setScheduleDay(dayEdit, { ...weeklyOf(dayEdit) })}>기초 시간표로 채우기<//></div><div><${PE.Button} variant="danger" onClick=${() => { S.setScheduleDay(dayEdit, {}); S.setJoint(dayEdit, null); }}>삭제<//><${PE.Button} variant="primary" onClick=${() => setDayEdit(null)}>완료<//></div></div>` : null}<//>
 
       <${PE.Dialog} open=${applyOpen} onClose=${() => setApplyOpen(false)}><h2>기초 시간표를 ${sem}학기에 적용</h2>

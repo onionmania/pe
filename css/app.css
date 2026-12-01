@@ -1468,3 +1468,37 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .hero-card .hero-stats > div { min-width: 0; padding: 10px 14px; }
 @media (max-width: 600px) { .hero-main { gap: 12px; } .hero-main .big-pct { font-size: 38px; } .hero-card .hero-stats > div { padding: 8px 10px; } .hero-stats b { font-size: 17px; } }
 .hero-card .hero-main { margin: auto 0; } .hero-card .hero-stats { margin: 0; }
+/* 합반: C 묶음 · 요약은 한 줄 자리를 항상 잡아 창 높이가 안 변해요 */
+.joint-b.gC { border-color: #14b8a6; background: color-mix(in srgb, #14b8a6 13%, var(--surface)); }
+.joint-b.ex { opacity: .55; text-decoration: line-through; } .joint-b.ex i { text-decoration: none; }
+.joint-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 28px; font-weight: 650; color: var(--text-2); }
+.joint-sum .gs { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--surface-2); border: var(--border-w) solid var(--border); font-size: var(--fs-sm); }
+.joint-sum .gs b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 12px; } .gs.gA b { background: #f59e0b; } .gs.gB b { background: #8b5cf6; } .gs.gC b { background: #14b8a6; }
+/* 학급 선택 열 가운데 정렬 */
+.day-row.day-head span:nth-child(3) { text-align: center; } .day-pick .cc-wrap { justify-content: center; } .day-pick .cc-row { justify-content: center; }
+.day-row { grid-template-columns: 54px 76px minmax(max-content, 1fr); } .day-pick { display: grid; justify-items: center; }
+
+/* ===== 업데이트 14b ===== */
+/* 학기 시간표: 주차 열 · 합반 표시 */
+.sc-head, .sc { grid-template-columns: 30px repeat(5, minmax(0, 1fr)); }
+.sc-wk { align-self: center; justify-self: center; text-align: center; font-size: 12px; font-weight: 750; color: var(--text-3); line-height: 1.1; } .sc-wk small { font-size: 9.5px; font-weight: 650; }
+@media (max-width: 700px) { .sc-head, .sc { grid-template-columns: 22px repeat(5, minmax(0, 1fr)); gap: 4px; } .sc-wk { font-size: 10.5px; } .sc-wk small { display: none; } }
+.slot-w { display: grid; min-width: 0; border-radius: 6px; } .slot-w > * { min-width: 0; }
+.slot-w.j { outline: 2px solid var(--jc); outline-offset: 0; } .slot-w.jA { --jc: #f59e0b; } .slot-w.jB { --jc: #8b5cf6; } .slot-w.jC { --jc: #14b8a6; }
+.slot-w.jx { opacity: .4; } .slot-w.jx .class-tag { text-decoration: line-through; }
+.sc-j { font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; padding: 2px 5px; border-radius: 999px; background: #f59e0b; color: #fff; align-self: center; }
+.sc.col .sc-j { grid-column: 1; grid-row: 2; justify-self: start; } .sc.col .sc-slots { grid-column: 2; grid-row: 1 / span 3; }
+/* 시수: 실제 운영 표시 */
+.actual { justify-content: flex-end; } .actual em { order: -1; }
+.hours-me { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: var(--border-w) solid var(--border); display: grid; gap: 2px; }
+.hours-me .l { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); font-weight: 650; color: var(--text-2); }
+.hours-me b { font-size: 18px; color: var(--text); } .hours-me b.down { color: #b91c1c; } .hours-me b.up { color: #15803d; } .hours-me small { color: var(--text-3); font-size: var(--fs-xs); }
+/* 명렬표 여러 반 보기: 이름 줄 오른쪽에 버튼, 인원 설명은 아래 줄 */
+.rp-nm-w { display: inline-flex; align-items: center; gap: 8px; }
+.roster-panel.multi .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 0; }
+.roster-panel.multi .card-head .card-title { display: contents; }
+.roster-panel.multi .rp-nm-w { grid-column: 1; grid-row: 1; }
+.roster-panel.multi .rp-actions { grid-column: 2; grid-row: 1; }
+.roster-panel.multi .card-head .card-sub { grid-column: 1 / -1; grid-row: 2; padding-left: 16px; white-space: nowrap; }
+.flip { min-width: 0; } .flip.on { min-width: 52px; }
+.rp-nm-w .rp-dot { margin-right: 0; } .roster-panel.multi .card-head .card-sub { padding-left: 18px; }
