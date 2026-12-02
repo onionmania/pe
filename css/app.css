@@ -1521,3 +1521,14 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 /* 경기 규칙: 두 칸·세 칸 선택 버튼 폭 통일 */
 .set-row .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); }
 .set-row .seg button { justify-content: center; padding: 0 10px; white-space: nowrap; }
+
+/* ===== 업데이트 16 ===== */
+.flag.all { width: 100%; justify-content: center; margin-bottom: 8px; }
+.pm-list { display: grid; gap: 6px; margin: 10px 0 4px; max-height: min(60vh, 520px); overflow: auto; }
+.pm-sec { display: flex; align-items: baseline; gap: 6px; margin-top: 8px; font-size: var(--fs-sm); } .pm-sec:first-child { margin-top: 0; }
+.pm-none { padding: 6px 2px; }
+.pmrow { display: grid; grid-template-columns: 70px minmax(0, 1fr) 62px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: var(--border-w) solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font: inherit; text-align: left; cursor: pointer; }
+.pmrow:hover { border-color: var(--primary); } .pmrow .pm-meta { display: grid; font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); } .pmrow .pm-meta small { font-weight: 500; color: var(--text-3); font-size: 11px; }
+.pmrow .pm-a { text-align: right; } .pmrow .pm-a, .pmrow .pm-b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pmrow .win { color: var(--success, #16a34a); font-weight: 800; }
+.pmrow .me { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--primary); text-decoration-thickness: 2px; } .pmrow .m-sc { text-align: center; font-weight: 800; }
+@media (max-width: 520px) { .pmrow { grid-template-columns: 52px minmax(0, 1fr) 50px minmax(0, 1fr); gap: 4px; padding: 8px; } }

@@ -81,7 +81,7 @@
           ${row("3·4위전", "", h`<${PE.Seg} label="3·4위전" value=${d.third ? "y" : "n"} onChange=${(v) => set("third", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "진행" }]} />`)}
           ${lock.edit ? null : row("대진 배치", "", h`<${PE.Seg} label="대진 배치" value=${d.seed} onChange=${(v) => set("seed", v)} options=${[{ value: "random", label: "무작위" }, { value: "order", label: "고른 순서" }]} />`)}</div>`}
         <div className="wiz-sec"><b className="sec-t">기록</b>
-          ${row("기록 방식", lock.scoring ? "기록이 있어서 바꿀 수 없어요" : "", h`<${PE.Seg} label="기록 방식" value=${d.scoring} onChange=${(v) => set("scoring", v, v === "wdl" ? { tie: "h2h" } : null)} options=${SCORING.map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.scoring }))} />`)}
+          ${row("기록 방식", lock.scoring ? "기록이 있어서 바꿀 수 없어요" : "", h`<${PE.Seg} label="기록 방식" value=${d.scoring} onChange=${(v) => set("scoring", v, v === "wdl" ? { tie: "h2h" } : null)} options=${SCORING.map((o) => ({ ...o, label: { score: "점수", sets: "세트", wdl: "승무패" }[o.value], disabled: lock.scoring && o.value !== d.scoring }))} />`)}
           ${d.scoring === "score" ? row("목표 점수", "", h`<span className="unit-in"><${PE.Seg} label="목표 점수" value=${d.useTarget ? "y" : "n"} onChange=${(v) => set("useTarget", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "있음" }]} />${d.useTarget ? h`<${PE.NumStepper} label="목표 점수" min=${1} max=${99} value=${d.target} onChange=${(v) => set("target", v)} />` : null}</span>`) : null}
           ${d.scoring === "sets" ? row("세트 수", "", h`<${PE.Seg} label="세트 수" value=${d.sets} onChange=${(v) => set("sets", v)} options=${[{ value: 1, label: "단판" }, { value: 3, label: "3세트" }, { value: 5, label: "5세트" }].map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.sets }))} />`) : null}</div>
         <div className="wiz-sec"><b className="sec-t">경기장</b>
@@ -246,7 +246,7 @@
 
   /* ---------- 대회 한 개 ---------- */
   function CompView({ c, S, students, onGone }) {
-    const [m, setM] = useState(null); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
+    const [m, setM] = useState(null); const [pm, setPm] = useState(null); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
     const upd = (fn) => S.updYear((y) => ({ ...y, comps: y.comps.map((x) => (x.id === c.id ? fn(x) : x)) }));
     const E = useMemo(() => new Map(c.entrants.map((e) => [e.id, e])), [c.entrants]);
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
@@ -364,8 +364,19 @@
       ${editOpen ? h`<${CompEdit} c=${c} onClose=${() => setEditOpen(false)} onSave=${saveEdit} />` : null}
       <${PE.Popover} open=${!!menu} at=${menu} onClose=${() => setMenu(null)}>${menu ? h`<div className="pop-head"><b>${nm(menu.id)}</b></div>
         ${c.unit === "team" ? (() => { const en = c.entrants.find((e) => e.id === menu.id); const ms = en ? en.members.map((id) => byId.get(id)).filter(Boolean) : []; return h`<div className="pop-mem"><span className="card-sub num">팀원 ${ms.length}명</span>${ms.length ? h`<div className="pop-mem-l">${ms.map((x) => h`<span key=${x.id} className="pm">${x.name}</span>`)}</div>` : h`<span className="card-sub">아직 팀원이 없어요</span>`}</div>`; })() : null}
+        <button type="button" className="flag all" onClick=${() => { setPm(menu.id); setMenu(null); }}>${I("listcheck")} ${c.unit === "team" ? "이 팀" : c.unit === "class" ? "이 반" : "이 학생"} 경기 모두 보기</button>
         <div className="flag-btns"><button type="button" className="flag out" aria-pressed=${!!out[menu.id]} onClick=${() => flag("out", menu.id)}>${I("userx")} 불참</button>
           ${true ? h`<button type="button" className="flag big" aria-pressed=${!!big[menu.id]} onClick=${() => flag("big", menu.id)}>${I("flame")} 빅매치</button>` : null}${c.unit === "team" ? h`<button type="button" className="flag" onClick=${() => { setTeamEd(menu.id); setMenu(null); }}>${I("pencil")} 팀 수정</button>` : null}</div>` : null}<//>
+      ${pm ? (() => { const mine = list.filter((x) => x.a && x.b && !x.bye && (x.a === pm || x.b === pm)); const done = mine.filter((x) => x.res), todo = mine.filter((x) => !x.res);
+        const prow = (x) => h`<button key=${x.key} type="button" className=${cn("pmrow", x.res && "done")} onClick=${() => open(x)}><span className="pm-meta num">${x.no ? x.no + "경기" : x.name}<small>${isL ? (x.round + 1) + "라운드" : x.name || ""}</small></span><b className=${cn("pm-a", x.a === pm && "me", x.res && x.res.w === "a" && "win")}>${lbl(x.a)}</b><span className=${cn("m-sc num", !x.res && "vs")}>${scText(c, x.res)}</span><b className=${cn("pm-b", x.b === pm && "me", x.res && x.res.w === "b" && "win")}>${lbl(x.b)}</b></button>`;
+        return h`<${PE.Dialog} open=${true} onClose=${() => setPm(null)} mid><h2>${nm(pm)} · 경기 ${mine.length}개</h2>
+          <p className="card-sub">경기를 누르면 결과를 고칠 수 있어요.</p>
+          <div className="pm-list">
+            <div className="pm-sec"><b>지난 경기</b><span className="card-sub num">${done.length}</span></div>
+            ${done.length ? done.map(prow) : h`<p className="card-sub pm-none">아직 끝난 경기가 없어요.</p>`}
+            <div className="pm-sec"><b>예정 경기</b><span className="card-sub num">${todo.length}</span></div>
+            ${todo.length ? todo.map(prow) : h`<p className="card-sub pm-none">남은 경기가 없어요.</p>`}</div>
+          <div className="dialog-foot"><${PE.Button} variant="primary" onClick=${() => setPm(null)}>닫기<//></div><//>`; })() : null}
       ${m ? h`<${ResultDialog} key=${m.key} c=${c} m=${m} nm=${nm} onClose=${() => setM(null)} onSave=${save} />` : null}
       <${PE.ConfirmDialog} open=${reset} danger title="경기 기록을 모두 지울까요?" body="대진과 참가자는 그대로 두고 결과만 지워요." confirmLabel="지우기" onClose=${() => setReset(false)} onConfirm=${() => { upd((x) => ({ ...x, res: {} })); setReset(false); }} />
       <${PE.ConfirmDialog} open=${del} title=${`‘${c.name}’ 대회를 보관함으로 보낼까요?`} body="목록에서 사라지고 보관함에 모아 둬요. 기록은 그대로 남고, 보관함에서 다시 꺼내거나 삭제할 수 있어요." confirmLabel="보관함으로" onClose=${() => setDel(false)} onConfirm=${() => { S.updYear((y) => ({ ...y, comps: y.comps.map((x) => (x.id === c.id ? { ...x, archived: true } : x)) })); setDel(false); onGone(); }} />
@@ -466,7 +477,7 @@ return h`<${PE.Dialog} open=${true} onClose=${onClose} wide full>
         <div>${step === 3 && sets ? h`<${PE.Button} disabled=${!ev.length} onClick=${endSet}>세트 끝<//>` : null}
           ${step > 0 ? h`<${PE.Button} onClick=${() => setStep(step - 1)}>이전<//>` : null}
           ${step === 1 ? h`<${PE.Button} variant="primary" disabled=${!(a && b)} onClick=${toServe}>다음<//>` : null}
-          ${step === 2 ? h`<${PE.Button} variant="primary" disabled=${needA || needB} onClick=${start}>시작<//>` : null}
+          ${step === 2 ? h`<${PE.Button} variant="primary" onClick=${start}>시작<//>` : null}
           ${step === 3 ? h`<${PE.Button} variant="primary" disabled=${!canSave || saved} onClick=${doSave} title=${link ? "" : "이 두 사람(팀)의 경기가 대회에 없어요"}>${saved ? "저장했어요" : "결과 저장"}<//>` : null}
           <${PE.Button} onClick=${onClose}>닫기<//></div></div><//>`;
   }
