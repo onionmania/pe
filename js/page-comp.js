@@ -73,19 +73,19 @@
   function RulesBody({ d, set, isL, lock }) {
     return h`<${React.Fragment}>
         ${isL ? h`<div className="wiz-sec"><b className="sec-t">리그</b>
-          ${row("경기 횟수", lock.legs ? "기록이 있어서 바꿀 수 없어요" : "서로 몇 번씩 만나는지", h`<${PE.Seg} label="경기 횟수" value=${d.legs} onChange=${(v) => set("legs", v)} options=${[{ value: 1, label: "한 번씩" }, { value: 2, label: "두 번씩" }].map((o) => ({ ...o, disabled: lock.legs && o.value !== d.legs }))} />`)}
+          ${row("경기 횟수", lock.legs ? "기록이 있어서 바꿀 수 없어요" : "", h`<${PE.Seg} label="경기 횟수" value=${d.legs} onChange=${(v) => set("legs", v)} options=${[{ value: 1, label: "한 번씩" }, { value: 2, label: "두 번씩" }].map((o) => ({ ...o, disabled: lock.legs && o.value !== d.legs }))} />`)}
           ${row("무승부", lock.noDraw ? "무승부 기록이 있어서 끌 수 없어요" : "", h`<${PE.Seg} label="무승부" value=${d.draw ? "y" : "n"} onChange=${(v) => set("draw", v === "y")} options=${[{ value: "n", label: "없음", disabled: lock.noDraw }, { value: "y", label: "있음" }]} />`)}
-          ${row("승점", "승 · 무 · 패", h`<span className="pts-in">${["w", "d", "l"].map((k) => (k === "d" && !d.draw ? null : h`<label key=${k}>${{ w: "승", d: "무", l: "패" }[k]}<${PE.NumIn} label=${"승점 " + k} max=${9} value=${d.pts[k]} onChange=${(v) => set("pts", { ...d.pts, [k]: v })} /></label>`))}</span>`)}
-          ${row("승점이 같을 때", "", h`<${PE.Seg} label="동률 기준" value=${d.scoring === "wdl" ? "h2h" : d.tie} onChange=${(v) => set("tie", v)} options=${d.scoring === "wdl" ? [{ value: "h2h", label: "승자승 먼저" }] : [{ value: "diff", label: "득실차 먼저" }, { value: "h2h", label: "승자승 먼저" }]} />`)}</div>`
+          ${row("승점", "", h`<span className="pts-in">${["w", "d", "l"].map((k) => (k === "d" && !d.draw ? null : h`<label key=${k}>${{ w: "승", d: "무", l: "패" }[k]}<${PE.NumIn} label=${"승점 " + k} max=${9} value=${d.pts[k]} onChange=${(v) => set("pts", { ...d.pts, [k]: v })} /></label>`))}</span>`)}
+          ${row("승점이 같을 때", "", h`<${PE.Seg} label="동률 기준" value=${d.scoring === "wdl" ? "h2h" : d.tie} onChange=${(v) => set("tie", v)} options=${d.scoring === "wdl" ? [{ value: "h2h", label: "승자승" }] : [{ value: "diff", label: "득실차" }, { value: "h2h", label: "승자승" }]} />`)}</div>`
         : h`<div className="wiz-sec"><b className="sec-t">토너먼트</b>
           ${row("3·4위전", "", h`<${PE.Seg} label="3·4위전" value=${d.third ? "y" : "n"} onChange=${(v) => set("third", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "진행" }]} />`)}
           ${lock.edit ? null : row("대진 배치", "", h`<${PE.Seg} label="대진 배치" value=${d.seed} onChange=${(v) => set("seed", v)} options=${[{ value: "random", label: "무작위" }, { value: "order", label: "고른 순서" }]} />`)}</div>`}
         <div className="wiz-sec"><b className="sec-t">기록</b>
-          ${row("기록 방식", lock.scoring ? "기록이 있어서 바꿀 수 없어요" : d.scoring === "score" ? "양쪽 점수를 모두 적어요" : d.scoring === "sets" ? "이긴 세트 수만 적어요 (예 2:1)" : "누가 이겼는지만 적어요", h`<${PE.Seg} label="기록 방식" value=${d.scoring} onChange=${(v) => set("scoring", v, v === "wdl" ? { tie: "h2h" } : null)} options=${SCORING.map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.scoring }))} />`)}
-          ${d.scoring === "score" ? row("목표 점수", "먼저 이 점수에 닿으면 끝", h`<span className="unit-in"><${PE.Seg} label="목표 점수" value=${d.useTarget ? "y" : "n"} onChange=${(v) => set("useTarget", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "있음" }]} />${d.useTarget ? h`<${PE.NumStepper} label="목표 점수" min=${1} max=${99} value=${d.target} onChange=${(v) => set("target", v)} />` : null}</span>`) : null}
-          ${d.scoring === "sets" ? row("세트 수", `${Math.ceil(d.sets / 2)}세트를 먼저 따면 승리`, h`<${PE.Seg} label="세트 수" value=${d.sets} onChange=${(v) => set("sets", v)} options=${[{ value: 1, label: "단판" }, { value: 3, label: "3세트" }, { value: 5, label: "5세트" }].map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.sets }))} />`) : null}</div>
+          ${row("기록 방식", lock.scoring ? "기록이 있어서 바꿀 수 없어요" : "", h`<${PE.Seg} label="기록 방식" value=${d.scoring} onChange=${(v) => set("scoring", v, v === "wdl" ? { tie: "h2h" } : null)} options=${SCORING.map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.scoring }))} />`)}
+          ${d.scoring === "score" ? row("목표 점수", "", h`<span className="unit-in"><${PE.Seg} label="목표 점수" value=${d.useTarget ? "y" : "n"} onChange=${(v) => set("useTarget", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "있음" }]} />${d.useTarget ? h`<${PE.NumStepper} label="목표 점수" min=${1} max=${99} value=${d.target} onChange=${(v) => set("target", v)} />` : null}</span>`) : null}
+          ${d.scoring === "sets" ? row("세트 수", "", h`<${PE.Seg} label="세트 수" value=${d.sets} onChange=${(v) => set("sets", v)} options=${[{ value: 1, label: "단판" }, { value: 3, label: "3세트" }, { value: 5, label: "5세트" }].map((o) => ({ ...o, disabled: lock.scoring && o.value !== d.sets }))} />`) : null}</div>
         <div className="wiz-sec"><b className="sec-t">경기장</b>
-          ${row("경기장 수", "경기를 경기장에 차례로 자동 배치해요", h`<${PE.Stepper} label="경기장 수" min=${1} max=${8} value=${d.courts} onChange=${(v) => set("courts", v)} />`)}</div><//>`;
+          ${row("경기장 수", "", h`<${PE.Stepper} label="경기장 수" min=${1} max=${8} value=${d.courts} onChange=${(v) => set("courts", v)} />`)}</div><//>`;
   }
 
   /* 만든 대회의 설정 고치기 */

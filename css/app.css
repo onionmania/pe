@@ -1502,3 +1502,22 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .roster-panel.multi .card-head .card-sub { grid-column: 1 / -1; grid-row: 2; padding-left: 16px; white-space: nowrap; }
 .flip { min-width: 0; } .flip.on { min-width: 52px; }
 .rp-nm-w .rp-dot { margin-right: 0; } .roster-panel.multi .card-head .card-sub { padding-left: 18px; }
+
+/* ===== 업데이트 15 ===== */
+/* 학기 시간표: 합반 묶음선 */
+.sc-j { display: none; }
+.jbox { --jc: #f59e0b; display: grid; place-items: center; min-width: 0; padding: 0 4px; border: 2px solid var(--jc); border-radius: 8px; background: color-mix(in srgb, var(--jc) 16%, var(--surface)); color: var(--text); font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.jbox.gB { --jc: #8b5cf6; } .jbox.gC { --jc: #14b8a6; }
+.jbox b { font-weight: 800; letter-spacing: -.02em; }
+.sc-slots.row .jbox { grid-column: span var(--n); min-height: 20px; }
+.sc-slots.col .jbox { grid-row: span var(--n); min-height: calc(var(--n) * 20px + (var(--n) - 1) * 3px); }
+@media (max-width: 700px) { .sc-slots.row .jbox { grid-column: auto; grid-row: span var(--n); min-height: calc(var(--n) * 20px + (var(--n) - 1) * 3px); } }
+.sc.row .jbox { font-size: 11px; padding: 0 2px; }
+/* 실제 운영 합계 옆 (내 시수) */
+.actual-tot { position: relative; }
+.me-tip { margin-left: 3px; padding: 0 2px; border: 0; background: none; color: #dc2626; font: inherit; font-weight: 800; cursor: help; }
+.me-tip::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); width: max-content; max-width: min(260px, 70vw); padding: 7px 10px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 1.4; text-align: left; white-space: normal; opacity: 0; pointer-events: none; transform: translateY(3px); transition: opacity .12s, transform .12s; z-index: 30; }
+.me-tip:hover::after, .me-tip:focus::after, .me-tip:focus-visible::after { opacity: 1; transform: none; }
+/* 경기 규칙: 두 칸·세 칸 선택 버튼 폭 통일 */
+.set-row .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); }
+.set-row .seg button { justify-content: center; padding: 0 10px; white-space: nowrap; }

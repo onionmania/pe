@@ -59,6 +59,9 @@
       while (d <= r.end.slice(0, 7)) { out.push(d); const [y, m] = d.split("-").map(Number); d = PE.ymd(new Date(y, m, 1)).slice(0, 7); } return out; }, [r.start, r.end]);
     const view = month && months.includes(month) ? month : (months.includes(today.slice(0, 7)) ? today.slice(0, 7) : months[0]);
 
+    /* 합반 이름: 3-1·3-2 → 3-1&2 / 3-1·4-2 → 3-1&4-2 */
+    const jLabel = (keys) => { const by = {}; [...keys].sort().forEach((k) => { const [g, c] = String(k).split("-"); (by[g] = by[g] || []).push(c); }); return Object.entries(by).map(([g, cs]) => `${g}-${cs.join("&")}`).join("&"); };
+
     /* 월~금 주 단위 줄. keep(날짜)가 거짓이면 빈 칸 */
     const weeks = useMemo(() => {
       if (!hasRange || !view) return [];
@@ -80,8 +83,13 @@
         if (!date) { scCells.push(h`<div key=${wi + "-" + di} className="sc-cell blank"></div>`); return; }
         const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const jm = (yd.joint || {})[date] || {}; const jg = {}; for (const [p, g] of Object.entries(jm)) if (map[p]) (jg[g] = jg[g] || new Set()).add(map[p]); const jOn = Object.fromEntries(Object.entries(jm).filter(([p, g]) => map[p] && jg[g].size >= 2)); const jKeys = new Set(Object.keys(jOn).map((p) => map[p])); const hasJ = Object.keys(jOn).length > 0;
         scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
-          <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : hasJ && inRange ? h`<i className="sc-j" title="합반 수업이 있는 날">합</i>` : null}</span>
-          ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${periods.map((p) => map[p] ? h`<span key=${p} className=${cn("slot-w", jOn[p] && "j g" + jOn[p], hasJ && !jOn[p] && jKeys.has(map[p]) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`)}</span>` : null}</button>`);
+          <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : null}</span>
+          ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${(() => { const out = []; let i = 0;
+            while (i < periods.length) { const p = periods[i], g = jOn[p];
+              if (g) { let j = i; while (j + 1 < periods.length && jOn[periods[j + 1]] === g) j++; const n = j - i + 1; const lbl = jLabel([...jg[g]]);
+                out.push(h`<span key=${"g" + p} className=${"jbox g" + g} style=${{ "--n": n }} title=${lbl + " 합반 " + periods[i] + "~" + periods[j] + "교시"}><b>${lbl}</b></span>`); i = j + 1; continue; }
+              out.push(map[p] ? h`<span key=${p} className=${cn("slot-w", hasJ && jKeys.has(map[p]) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`); i++; }
+            return out; })()}</span>` : null}</button>`);
       });
     });
 
@@ -125,8 +133,7 @@
             ${rows.map((x) => h`<div className="hours-r" key=${x.key}><span><${PE.ClassTag} k=${x.key} /></span>
               <input className="input hours-in num" type="number" min="0" inputMode="numeric" placeholder="시수" aria-label=${x.key + " 목표 시수"} value=${x.target == null ? "" : x.target} onChange=${(e) => S.setHours(sem, x.key, e.target.value === "" ? null : Math.max(0, Math.floor(Number(e.target.value))))} />
               <b className="num">${x.planned}</b>${diffCell(x)}<span className=${cn("actual num", x.extra > 0 && "up", x.extra < 0 && "down")}>${x.extra ? h`<em>(${x.extra > 0 ? "+" : ""}${x.extra})</em>` : null}${x.planned + x.extra}</span></div>`)}
-            <div className="hours-r total"><span>합계</span><b className="num">${totalTarget || "–"}</b><b className="num">${totalPlanned}</b><span></span><b className="num">${totalActual}</b></div></div>
-        ${(() => { const me = stats._me || { planned: 0, cut: 0 }; if (!me.planned) return null; return h`<div className="hours-me"><div className="l"><span>내 실제 수업 시수</span><span><b className=${cn("num", me.cut && "down")}>${me.planned - me.cut}</b><small> / 시간표 ${me.planned}시간${me.cut ? ` (-${me.cut})` : ""}</small></span></div>${me.cut ? h`<small>합반으로 내 수업이 ${me.cut}시간 줄었어요</small>` : null}</div>`; })()}
+            <div className="hours-r total"><span>합계</span><b className="num">${totalTarget || "–"}</b><b className="num">${totalPlanned}</b><span></span><b className="num actual-tot">${totalActual}${(() => { const me = stats._me; if (!me || !me.planned || (!me.cut && !rows.some((x) => x.extra))) return null; const mine = me.planned - me.cut; return h`<button type="button" className="me-tip" data-tip=${`합반 때문에 내가 실제로 가르치는 시간은 ${mine}시간이에요 (시간표 ${me.planned}시간)`} aria-label=${`내 실제 수업 ${mine}시간`}>(${mine})</button>`; })()}</b></div></div>
         </section>
       </div>
 
