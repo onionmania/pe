@@ -1532,3 +1532,15 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .pmrow .pm-a { text-align: right; } .pmrow .pm-a, .pmrow .pm-b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pmrow .win { color: var(--success, #16a34a); font-weight: 800; }
 .pmrow .me { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--primary); text-decoration-thickness: 2px; } .pmrow .m-sc { text-align: center; font-weight: 800; }
 @media (max-width: 520px) { .pmrow { grid-template-columns: 52px minmax(0, 1fr) 50px minmax(0, 1fr); gap: 4px; padding: 8px; } }
+
+/* ===== 업데이트 17 ===== */
+.pm-tabs { margin: 10px 0 2px; } .pm-tabs .seg { display: flex; } .pm-tabs .seg button { flex: 1; justify-content: center; white-space: nowrap; }
+.pmrow.rw { background: color-mix(in srgb, #16a34a 13%, var(--surface)); border-color: color-mix(in srgb, #16a34a 40%, var(--border)); }
+.pmrow.rl { background: color-mix(in srgb, #ef4444 11%, var(--surface)); border-color: color-mix(in srgb, #ef4444 38%, var(--border)); }
+.pmrow.rd { background: color-mix(in srgb, #94a3b8 14%, var(--surface)); }
+.pm-o { font-style: normal; font-weight: 800; } .pm-o.w { color: #15803d; } .pm-o.l { color: #dc2626; } .pm-o.d { color: var(--text-2); }
+.pmrow .me { text-decoration: none; }
+/* 팀 만들기: 미배정(2칸) + 랜덤 제외(1칸 = 팀 카드 폭) */
+.team-pools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; } .team-pools .team-pool:first-child { grid-column: span 2; }
+@media (max-width: 600px) { .team-pools { grid-template-columns: 1fr; } .team-pools .team-pool:first-child { grid-column: auto; } }
+.pmrow .win { color: inherit; font-weight: 800; }
