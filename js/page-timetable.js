@@ -20,6 +20,8 @@
     const [paint, setPaint] = useState(null);            // null | 학급키 | "erase"
     const [cell, setCell] = useState(null);              // {day, period} 기초 시간표 칸 선택
     const [dayEdit, setDayEdit] = useState(null);        // 날짜 문자열
+    const [jSel, setJSel] = useState([]); const [jPs, setJPs] = useState([]); /* 합반 만들기: 고른 반 · 고른 교시 */
+    useEffect(() => { setJSel([]); setJPs([]); }, [dayEdit]);
     const [applyOpen, setApplyOpen] = useState(false);
     const [clearOpen, setClearOpen] = useState(false);
     const [month, setMonth] = useState(null);
@@ -81,21 +83,21 @@
       scCells.push(h`<span key=${"wk" + wi} className="sc-wk num">${row.wk}<small>주</small></span>`);
       row.forEach((date, di) => {
         if (!date) { scCells.push(h`<div key=${wi + "-" + di} className="sc-cell blank"></div>`); return; }
-        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const jm = (yd.joint || {})[date] || {}; const jg = {}; for (const [p, g] of Object.entries(jm)) if (map[p]) (jg[g] = jg[g] || new Set()).add(map[p]); const jOn = Object.fromEntries(Object.entries(jm).filter(([p, g]) => map[p] && jg[g].size >= 2)); const jKeys = new Set(Object.keys(jOn).map((p) => map[p])); const hasJ = Object.keys(jOn).length > 0;
+        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const gs = PE.jointGroups(yd, date).filter((g) => g.ks.length >= 2 && g.ps.length); const jOn = {}; const inG = {}; gs.forEach((g, gi) => g.ks.forEach((k) => { (inG[k] = inG[k] || new Set()); g.ps.forEach((q) => { jOn[q] = gi; inG[k].add(q); }); })); const jg = gs.map((g) => g.ks); const hasJ = gs.length > 0;
         scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
           <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : null}</span>
           ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${(() => { const out = []; let i = 0;
             while (i < periods.length) { const p = periods[i], g = jOn[p];
-              if (g) { let j = i; while (j + 1 < periods.length && jOn[periods[j + 1]] === g) j++; const n = j - i + 1; const lbl = jLabel([...jg[g]]);
-                out.push(h`<span key=${"g" + p} className=${"jbox g" + g} style=${{ "--n": n }} title=${lbl + " 합반 " + periods[i] + "~" + periods[j] + "교시"}><b>${lbl}</b></span>`); i = j + 1; continue; }
-              out.push(map[p] ? h`<span key=${p} className=${cn("slot-w", hasJ && jKeys.has(map[p]) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`); i++; }
+              if (g != null) { let j = i; while (j + 1 < periods.length && jOn[periods[j + 1]] === g) j++; const n = j - i + 1; const lbl = jLabel(jg[g]); const gl = "ABC"[g];
+                out.push(h`<span key=${"g" + p} className=${"jbox g" + gl} style=${{ "--n": n }} title=${lbl + " 합반 " + periods[i] + "~" + periods[j] + "교시"}><b>${lbl}</b></span>`); i = j + 1; continue; }
+              out.push(map[p] ? h`<span key=${p} className=${cn("slot-w", inG[map[p]] && !inG[map[p]].has(p) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`); i++; }
             return out; })()}</span>` : null}</button>`);
       });
     });
 
     /* 시수 */
     const rows = classes.map((c) => ({ ...c, target: (yd.hours[sem] || {})[c.key], planned: (stats[c.key] || {}).planned || 0, extra: (stats[c.key] || {}).extra || 0 }));
-    const totalTarget = rows.reduce((n, x) => n + (x.target || 0), 0), totalPlanned = rows.reduce((n, x) => n + x.planned, 0), totalActual = rows.reduce((n, x) => n + x.planned + x.extra, 0);
+    const totalTarget = rows.reduce((n, x) => n + (x.target || 0), 0), totalPlanned = rows.reduce((n, x) => n + x.planned, 0), totalActual = rows.reduce((n, x) => n + x.planned + x.extra, 0), totalExtra = rows.reduce((n, x) => n + x.extra, 0);
     const diffCell = (x) => { if (x.target == null) return h`<span className="card-sub">–</span>`; const d = x.target - x.planned;
       return d === 0 ? h`<span className="diff ok">${I("check", "")}</span>` : d > 0 ? h`<span className="diff short num">${d} 부족</span>` : h`<span className="diff over num">${-d} 초과</span>`; };
 
@@ -108,7 +110,6 @@
     const has1 = Object.values(yd.weekly[1] || {}).some((d) => Object.keys(d).length);
 
     return h`<div className="page">
-      <div className="year-switch"><span className="card-sub num">${hasRange ? `${PE.fmt(r.start)} – ${PE.fmt(r.end)} · 수업일 ${applyCount}일` : "기본 설정에서 학기 기간을 먼저 정해 주세요"}</span></div>
 
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : h`
       <div className="tt-top">
@@ -133,7 +134,8 @@
             ${rows.map((x) => h`<div className="hours-r" key=${x.key}><span><${PE.ClassTag} k=${x.key} /></span>
               <input className="input hours-in num" type="number" min="0" inputMode="numeric" placeholder="시수" aria-label=${x.key + " 목표 시수"} value=${x.target == null ? "" : x.target} onChange=${(e) => S.setHours(sem, x.key, e.target.value === "" ? null : Math.max(0, Math.floor(Number(e.target.value))))} />
               <b className="num">${x.planned}</b>${diffCell(x)}<span className=${cn("actual num", x.extra > 0 && "up", x.extra < 0 && "down")}>${x.extra ? h`<em>(${x.extra > 0 ? "+" : ""}${x.extra})</em>` : null}${x.planned + x.extra}</span></div>`)}
-            <div className="hours-r total"><span>합계</span><b className="num">${totalTarget || "–"}</b><b className="num">${totalPlanned}</b><span></span><b className="num actual-tot">${totalActual}${(() => { const me = stats._me; if (!me || !me.planned || (!me.cut && !rows.some((x) => x.extra))) return null; const mine = me.planned - me.cut; return h`<button type="button" className="me-tip" data-tip=${`합반 때문에 내가 실제로 가르치는 시간은 ${mine}시간이에요 (시간표 ${me.planned}시간)`} aria-label=${`내 실제 수업 ${mine}시간`}>(${mine})</button>`; })()}</b></div></div>
+            <div className="hours-r total"><span>합계</span><b className="num">${totalTarget || "–"}</b><b className="num">${totalPlanned}</b><span></span><span className=${cn("actual num", totalExtra > 0 && "up", totalExtra < 0 && "down")}>${totalExtra ? h`<em>(${totalExtra > 0 ? "+" : ""}${totalExtra})</em>` : null}${totalActual}</span></div>
+            ${(() => { const me = stats._me; if (!me || !me.planned || (!me.cut && !totalExtra)) return null; const mine = me.planned - me.cut; return h`<div className="hours-r me-row"><span className="me-l">내 실제 수업</span><span className="actual num down"><button type="button" className="me-tip" data-tip=${`합반 때문에 내가 실제로 가르치는 시간이에요 (시간표 ${me.planned}시간 중)`} aria-label=${`내 실제 수업 ${mine}시간`}>${mine}</button></span></div>`; })()}</div>
         </section>
       </div>
 
@@ -158,13 +160,18 @@
 
       <${PE.Dialog} open=${!!dayEdit} onClose=${() => setDayEdit(null)} fit>${dayEdit ? h`<h2>${PE.fmt(dayEdit, { dow: true })} 수업</h2>
         <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>학급</span><span>학급 선택</span></div>${periods.map((p) => h`<div className="day-row" key=${p}><span className="num">${p}교시</span><span className=${cn("day-now", !dayMap[p] && "empty")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</span><div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => setDay(p, k)} /></div></div>`)}</div>
-        ${(() => { const jm = (yd.joint || {})[dayEdit] || {}; const GL = ["A", "B", "C"]; const used = periods.filter((p) => dayMap[p]);
-          if (used.length < 2) return null;
-          const cycle = (p) => { const cur = jm[p]; const nx = !cur ? "A" : cur === "A" ? "B" : cur === "B" ? "C" : null; const next = { ...jm }; if (nx) next[p] = nx; else delete next[p]; S.setJoint(dayEdit, next); };
-          const groups = GL.map((g) => ({ g, ps: used.filter((p) => jm[p] === g) })).filter((x) => x.ps.length >= 2 && new Set(x.ps.map((p) => dayMap[p])).size >= 2);
+        ${(() => { const cls = [...new Set(periods.map((p) => dayMap[p]).filter(Boolean))]; if (cls.length < 2) return null;
+          const gs = PE.jointGroups(yd, dayEdit); const usedP = new Set(gs.flatMap((g) => g.ps)); const full = gs.length >= 3;
+          const togK = (k) => setJSel(jSel.includes(k) ? jSel.filter((x) => x !== k) : [...jSel, k]);
+          const togP = (p) => setJPs(jPs.includes(p) ? jPs.filter((x) => x !== p) : [...jPs, p]);
+          const ok = jSel.length >= 2 && jPs.length >= 1 && !full;
+          const add = () => { S.setJoint(dayEdit, [...gs, { ks: cls.filter((k) => jSel.includes(k)), ps: [...jPs].sort((a, b) => a - b) }]); setJSel([]); setJPs([]); };
+          const del = (i) => S.setJoint(dayEdit, gs.filter((_, j) => j !== i));
           return h`<div className="joint"><div className="joint-h"><b>합반 수업</b></div>
-            <div className="joint-row">${used.map((p) => { const ex = !jm[p] && groups.some((x) => x.ps.some((q) => dayMap[q] === dayMap[p])); return h`<button key=${p} type="button" className=${cn("joint-b", jm[p] && "on g" + jm[p], ex && "ex")} aria-label=${`${p}교시 ${dayMap[p]} 합반 ${jm[p] || (ex ? "제외" : "안 함")}`} onClick=${() => cycle(p)}><small>${p}교시</small><b className="num">${dayMap[p]}</b><i>${jm[p] || (ex ? "제외" : "–")}</i></button>`; })}</div>
-            <div className="joint-sum">${groups.map((x) => h`<span key=${x.g} className=${"gs g" + x.g}><b>${x.g}</b>${x.ps[0]}~${x.ps[x.ps.length - 1]}교시 · ${x.ps.length}시간</span>`)}</div></div>`; })()}
+            <div className="joint-sum">${gs.map((g, i) => h`<span key=${i} className=${"gs g" + "ABC"[i]}><b>${"ABC"[i]}</b>${jLabel(g.ks)} · ${g.ps.join("·")}교시 (${g.ps.length}시간)<button type="button" className="gs-x" aria-label="합반 삭제" onClick=${() => del(i)}>${I("x")}</button></span>`)}</div>
+            <div className="joint-step"><small>① 함께 할 반</small><div className="joint-row">${cls.map((k) => h`<button key=${k} type="button" className="cc" aria-pressed=${jSel.includes(k)} disabled=${full} style=${{ "--tag": PE.GRADE_COLORS[PE.keyGrade(k)] }} onClick=${() => togK(k)}>${k}</button>`)}</div></div>
+            <div className="joint-step"><small>② 합반 교시</small><div className="joint-row">${periods.map((p) => { const dis = usedP.has(p) || full; return h`<button key=${p} type="button" className=${cn("joint-b", jPs.includes(p) && "on gA", dis && "ex")} disabled=${dis} aria-pressed=${jPs.includes(p)} onClick=${() => togP(p)}><small>${p}교시</small><b className="num">${dayMap[p] || "–"}</b></button>`; })}</div></div>
+            <div className="joint-go"><${PE.Button} size="sm" variant="primary" disabled=${!ok} onClick=${add}>합반 만들기<//></div></div>`; })()}
         <div className="dialog-foot"><div><${PE.Button} onClick=${() => S.setScheduleDay(dayEdit, { ...weeklyOf(dayEdit) })}>기초 시간표로 채우기<//></div><div><${PE.Button} variant="danger" onClick=${() => { S.setScheduleDay(dayEdit, {}); S.setJoint(dayEdit, null); }}>삭제<//><${PE.Button} variant="primary" onClick=${() => setDayEdit(null)}>완료<//></div></div>` : null}<//>
 
       <${PE.Dialog} open=${applyOpen} onClose=${() => setApplyOpen(false)}><h2>기초 시간표를 ${sem}학기에 적용</h2>

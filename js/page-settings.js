@@ -62,7 +62,7 @@
       </section>
 
       <section className="card">
-        <div className="card-head"><div className="card-title"><span className="ico">${I("flag")}</span>공휴일 · 재량휴업일 <span className="badge num">${sorted.length}</span></div>
+        <div className="card-head"><div className="card-title"><span className="ico">${I("flag")}</span>공휴일 · 재량휴업일</div>
           <div style=${{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <span className="card-sub"><span style=${{ color: "var(--holiday)" }}>●</span> 공휴일 <span style=${{ color: "var(--closure)", marginLeft: 8 }}>●</span> 재량휴업일</span>
             <${PE.Button} size="sm" onClick=${() => S.loadDefaultHolidays(year)}>${I("wand")} 기본 공휴일 불러오기<//>
@@ -73,7 +73,7 @@
       </section>
 
       <section className="card">
-        <div className="card-head"><div className="card-title"><span className="ico">${I("users")}</span>담당 학년 · 학급</div><span className="badge">담당 ${total}개 반</span></div>
+        <div className="card-head"><div className="card-title"><span className="ico">${I("users")}</span>담당 학년 · 학급</div></div>
         <div className="class-cols"><div>${[1, 2, 3].map(gradeRow)}</div><div>${[4, 5, 6].map(gradeRow)}</div></div>
       </section>
       <${HolidayDialog} draft=${draft} marks=${marks} onClose=${() => setDraft(null)} onSave=${(x) => { const { exists, ...clean } = x; S.saveHoliday(clean); setDraft(null); }} onDelete=${(id) => { S.removeHoliday(id); setDraft(null); }} />

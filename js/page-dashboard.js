@@ -40,7 +40,7 @@
     const t = PE.todayClasses(yd, today);
     let nx = null; for (let i = 1; i <= 21 && !nx; i++) { const dt = PE.addDays(today, i); const r = PE.todayClasses(yd, dt); if (r.items.length) nx = { date: dt, items: r.items }; }
     const periods = Array.from({ length: PE.PERIODS }, (_, i) => i + 1);
-    const row = (items, date, small) => { const by = {}; items.forEach((x) => (by[x.period] = x.key)); const jm = (yd.joint || {})[date] || {};
+    const row = (items, date, small) => { const by = {}; items.forEach((x) => (by[x.period] = x.key)); const jm = {}; PE.jointGroups(yd, date).forEach((g) => { if (g.ks.length >= 2) g.ps.forEach((q) => { jm[q] = 1; }); });
       return h`<div className=${cn("td-row", small && "small")}>${periods.map((p) => h`<div key=${p} className=${cn("td-slot", !by[p] && "empty")}><span className="td-p num">${p}교시</span>${by[p] ? h`<${PE.ClassTag} k=${by[p]} />` : h`<span className="td-none">–</span>`}${jm[p] && by[p] ? h`<i className="td-j" title="합반 수업">합</i>` : null}</div>`)}</div>`; };
     return h`<section className="card today-card">
       <div className="today-head"><div><div className="kicker">오늘</div><div className="date num">${d.getMonth() + 1}월 ${d.getDate()}일 <span>${DOW[d.getDay()]}요일</span></div></div><span className=${cn("badge", tone)}>${msg}</span></div>

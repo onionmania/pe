@@ -1493,15 +1493,15 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .hours-me { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: var(--border-w) solid var(--border); display: grid; gap: 2px; }
 .hours-me .l { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); font-weight: 650; color: var(--text-2); }
 .hours-me b { font-size: 18px; color: var(--text); } .hours-me b.down { color: #b91c1c; } .hours-me b.up { color: #15803d; } .hours-me small { color: var(--text-3); font-size: var(--fs-xs); }
-/* 명렬표 여러 반 보기: 이름 줄 오른쪽에 버튼, 인원 설명은 아래 줄 */
+/* 명렬표: 이름·인원은 한 줄, 좁으면 인원 글자만 줄임 */
 .rp-nm-w { display: inline-flex; align-items: center; gap: 8px; }
-.roster-panel.multi .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 0; }
-.roster-panel.multi .card-head .card-title { display: contents; }
-.roster-panel.multi .rp-nm-w { grid-column: 1; grid-row: 1; }
-.roster-panel.multi .rp-actions { grid-column: 2; grid-row: 1; }
-.roster-panel.multi .card-head .card-sub { grid-column: 1 / -1; grid-row: 2; padding-left: 16px; white-space: nowrap; }
+.roster-panel { container-type: inline-size; }
+.roster-panel .card-title { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+.roster-panel .card-title .card-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@container (max-width: 420px) { .roster-panel .card-title .card-sub { font-size: 11px; } .roster-panel .card-title { gap: 6px; } }
+@container (max-width: 320px) { .roster-panel .card-title .card-sub { font-size: 10px; } }
 .flip { min-width: 0; } .flip.on { min-width: 52px; }
-.rp-nm-w .rp-dot { margin-right: 0; } .roster-panel.multi .card-head .card-sub { padding-left: 18px; }
+.rp-nm-w .rp-dot { margin-right: 0; }
 
 /* ===== 업데이트 15 ===== */
 /* 학기 시간표: 합반 묶음선 */
@@ -1544,3 +1544,22 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .team-pools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; } .team-pools .team-pool:first-child { grid-column: span 2; }
 @media (max-width: 600px) { .team-pools { grid-template-columns: 1fr; } .team-pools .team-pool:first-child { grid-column: auto; } }
 .pmrow .win { color: inherit; font-weight: 800; }
+
+/* ===== 업데이트 18 ===== */
+.pc:not(:has(.pg)) { justify-content: center; }
+.ev-st { display: inline-flex; align-items: center; }
+.ev-t .ev-st .step-in { border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface); min-width: 44px; }
+.ev-t .ev-st .step-in:focus { border-color: var(--primary); }
+.th-fl.on { opacity: 1; color: #b91c1c; background: color-mix(in srgb, #ef4444 16%, var(--surface)); }
+.joint-step { display: grid; gap: 4px; } .joint-step > small { font-size: var(--fs-xs); color: var(--text-3); font-weight: 650; }
+.joint-go { display: flex; justify-content: flex-end; }
+.gs-x { border: 0; background: transparent; padding: 0; margin-left: 2px; width: 18px; height: 18px; display: inline-grid; place-items: center; color: var(--text-3); border-radius: 50%; cursor: pointer; } .gs-x:hover { background: var(--surface); color: var(--danger); } .gs-x svg { width: 12px; height: 12px; }
+.joint-b[disabled] { cursor: not-allowed; }
+.hours-r.me-row { border-top-style: dashed; } .me-row .me-l { grid-column: 1 / 5; justify-self: end; color: var(--text-3); font-size: var(--fs-xs); font-weight: 650; }
+.me-row .actual { position: relative; } .me-row .me-tip { margin-left: 0; font-size: inherit; }
+@container (max-width: 340px) {
+  .roster-panel .card-head { gap: 4px; }
+  .roster-panel .card-title { gap: 5px; font-size: 14px; flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .roster-panel .card-title .card-sub { font-size: 10px; letter-spacing: -.02em; flex: 0 1 auto; }
+  .rp-actions { gap: 4px; } .rp-actions .btn.sm { padding: 0 8px; font-size: 12px; } .rp-actions .btn.icon-btn.sm { width: 28px; min-width: 28px; height: 28px; }
+}
