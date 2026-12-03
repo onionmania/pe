@@ -138,7 +138,7 @@
       <div className="card-head tight">
         <div className="card-title"><span className="rp-nm-w"><span className="rp-dot"></span>${cls.grade}학년 ${cls.klass}반</span> <span className="card-sub num">${list.length}명${boys || girls ? ` · 남 ${boys} · 여 ${girls}` : ""}</span></div>
         <div className="rp-actions">
-          ${broken ? h`<${PE.Button} size="sm" title="번호를 1부터 다시 매겨요" onClick=${() => S.renumber(cls.grade, cls.klass)}>재정렬<//>` : null}
+          ${broken ? h`<${PE.Button} size="sm" onClick=${() => S.renumber(cls.grade, cls.klass)}>번호 재정렬<//>` : null}
           <${PE.Button} icon size="sm" variant="danger" aria-label="학생 모두 삭제" title="이 반 학생 모두 삭제" disabled=${!list.length} onClick=${() => onClear(cls)}>${I("trash")}<//>
           <${PE.Button} icon size="sm" aria-label="학생 추가" title="학생 추가" onClick=${() => onAdd(cls)}>${I("plus")}<//></div></div>
       <div className="roster" style=${style}>
