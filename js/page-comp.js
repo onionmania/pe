@@ -344,13 +344,12 @@
       <section className="card cdet">
         <div className="cd-top"><div className="cd-nm"><div className="card-title">${c.name}</div><span className="card-sub num">${played} / ${total}경기</span></div>
           <div className="club-meta"><span className="badge">${isL ? (c.legs === 2 ? "리그 · 두 번씩" : "리그") : "토너먼트"}</span><span className="badge">${SCORING.find((x) => x.value === c.scoring).label}${c.target ? ` · ${c.target}점` : c.scoring === "sets" ? ` · ${c.sets}세트` : ""}</span>${isL ? h`<span className="badge num">승점 ${c.pts.w}${c.draw ? "·" + c.pts.d : ""}·${c.pts.l}</span>` : null}<span className="badge num">경기장 ${c.courts}</span>
-            ${!isL ? (() => { const MS = [{ v: "vd", t: "세로 · 하강", i: "rows" }, { v: "vu", t: "세로 · 상승", i: "rows" }, { v: "vb", t: "세로 · 양방향", i: "rows" }, { v: "hr", t: "가로 · 오른쪽", i: "columns" }, { v: "hb", t: "가로 · 양방향", i: "columns" }]; const cur = MS.find((x) => x.v === bmode) || MS[2]; return h`<${PE.Button} size="sm" className="w-mode" onClick=${() => setBmode(MS[(MS.indexOf(cur) + 1) % MS.length].v)}>${I(cur.i)} ${cur.t}<//>`; })() : null}
-            ${!isL && !played ? h`<${PE.Button} size="sm" className="w-arr" variant=${arr ? "primary" : undefined} onClick=${() => { setArr(!arr); setSelS(null); }}>${I("swap")} ${arr ? "편집 끝" : "대진 편집"}<//>` : null}
+            ${!isL ? (() => { const MS = [{ v: "vd", t: "세로 ↓", i: "columns" }, { v: "vu", t: "세로 ↑", i: "columns" }, { v: "vb", t: "세로 ↕", i: "columns" }, { v: "hr", t: "가로 →", i: "rows" }, { v: "hb", t: "가로 ↔", i: "rows" }]; const cur = MS.find((x) => x.v === bmode) || MS[2]; return h`<${PE.Button} size="sm" className="w-mode" onClick=${() => setBmode(MS[(MS.indexOf(cur) + 1) % MS.length].v)}>${I(cur.i)} ${cur.t}<//>`; })() : null}
+            ${!isL && !played ? h`<${PE.Button} size="sm" className="w-arr" variant=${arr ? "primary" : undefined} onClick=${() => { setArr(!arr); setSelS(null); }}>${I("pencil")} ${arr ? "편집 완료" : "대진 편집"}<//>` : null}
             ${!played ? h`<${PE.Button} size="sm" onClick=${isL ? shuffle : shuffleT}>${I("shuffle")} 대진표 섞기<//>` : null}
             <${PE.Button} size="sm" disabled=${!played} onClick=${() => setReset(true)}>${I("eraser")} 초기화<//>
             <${PE.Button} size="sm" onClick=${() => setDel(true)}>${I("archive")} 보관하기<//>
             <${PE.Button} size="sm" onClick=${() => setEditOpen(true)}>${I("settings")} 설정<//></div></div>
-        ${arrOn() ? h`<p className="card-sub arr-note">이름을 눌러 두 칸을 고르면 서로 자리가 바뀌어요. 끌어서 놓아도 돼요. 빈 칸(부전승)과도 바꿀 수 있어요.</p>` : null}
         <div className="cd-prog"><${PE.Bar} pctText pct=${pct} runner=${S.state.prefs.runner !== false ? "kid" : false} label="대회 진행률" />${champ ? h`<span className="champ">${I("trophy")} 우승 ${champ}</span>` : null}</div></section>
 
       ${isL && c.unit !== "class" ? null : ENT}

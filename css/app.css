@@ -1556,6 +1556,6 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .bm-l.ed.sel { background: color-mix(in srgb, #f59e0b 28%, var(--surface)); outline: 2px solid #f59e0b; }
 .arr-note { margin: 8px 0 0; color: var(--primary); font-weight: 650; }
 .joint-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; align-items: start; } @media (max-width: 700px) { .joint-cols { grid-template-columns: 1fr; } }
-.btn.w-mode { min-width: 132px; justify-content: center; } .btn.w-arr { min-width: 98px; justify-content: center; }
+.btn.w-mode { min-width: 96px; justify-content: center; } .btn.w-arr { min-width: 98px; justify-content: center; }
 .bm-l.ed.tgt:hover, .bm-l.ed.over { background: color-mix(in srgb, #22c55e 28%, var(--surface)); outline: 2px solid #22c55e; }
 .bm-l.ed.flash { background: color-mix(in srgb, #22c55e 28%, var(--surface)); outline: 2px solid #22c55e; transition: background .3s; }
