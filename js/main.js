@@ -9,8 +9,9 @@
   class Boundary extends React.Component {
     constructor(p) { super(p); this.state = { e: null }; }
     static getDerivedStateFromError(e) { return { e }; }
+    componentDidCatch(e, info) { this.setState({ cs: info && info.componentStack ? info.componentStack : "" }); }
     render() { const e = this.state.e; if (!e) return this.props.children;
-      return h`<div className="page"><div className="card"><h2>이 화면에서 오류가 났어요</h2><p className="card-sub" style=${{ margin: "8px 0" }}>${String(e.message || e)}</p><pre style=${{ whiteSpace: "pre-wrap", fontSize: 11, color: "var(--text-3)" }}>${String(e.stack || "").split("\n").slice(0, 6).join("\n")}</pre></div></div>`; }
+      return h`<div className="page"><div className="card"><h2>이 화면에서 오류가 났어요</h2><p className="card-sub" style=${{ margin: "8px 0" }}>${String(e.message || e)}</p><pre style=${{ whiteSpace: "pre-wrap", fontSize: 11, color: "var(--text-3)" }}>${String(this.state.cs || "").split("\n").slice(0, 12).join("\n") + "\n" + String(e.stack || "").split("\n").slice(0, 3).join("\n")}</pre></div></div>`; }
   }
 
   const LOGOS = ["🏃", "⚽", "🏀", "⚾", "🏐", "🏈", "🎾", "🏸", "🏓", "🥎", "🏑", "🥅", "🏅", "🥇", "🏆", "🤸", "🏊", "🚴", "🤾", "⛹️", "🧘", "🎽", "👟", "⏱️"];
