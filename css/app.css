@@ -1559,3 +1559,10 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .btn.w-mode { min-width: 96px; justify-content: center; } .btn.w-arr { min-width: 98px; justify-content: center; }
 .bm-l.ed.tgt:hover, .bm-l.ed.over { background: color-mix(in srgb, #22c55e 28%, var(--surface)); outline: 2px solid #22c55e; }
 .bm-l.ed.flash { background: color-mix(in srgb, #22c55e 28%, var(--surface)); outline: 2px solid #22c55e; transition: background .3s; }
+/* 합반 교시: 고른 칸은 하나로 묶여 보여요 */
+.joint-row.jp { flex-wrap: nowrap; gap: 6px; }
+.joint-row.jp .joint-b { width: 64px; min-width: 64px; flex: none; }
+.joint-merge { position: relative; flex: none; width: calc(var(--n) * 64px + (var(--n) - 1) * 6px); display: flex; border: var(--border-w) solid #f59e0b; border-radius: var(--radius-sm); background: color-mix(in srgb, #f59e0b 14%, var(--surface)); }
+.joint-merge .jm-t { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; pointer-events: none; padding: 5px 4px; }
+.joint-merge .jm-t small { font-size: var(--fs-xs); color: var(--text-3); } .joint-merge .jm-t b { font-size: var(--fs-sm); white-space: nowrap; }
+.joint-merge button { flex: 1; border: 0; background: transparent; cursor: pointer; min-height: 40px; } .joint-merge button:hover { background: color-mix(in srgb, #ef4444 12%, transparent); }

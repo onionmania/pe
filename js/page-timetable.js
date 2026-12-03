@@ -166,7 +166,12 @@
         ${dayCls.length < 2 ? null : h`<div className="joint"><div className="joint-h"><b>합반 수업</b></div>
           <div className="joint-cols">
             <div className="joint-step"><small>함께 할 반</small><div className="joint-row">${dayCls.map((k) => h`<button key=${k} type="button" className="cc" aria-pressed=${jSel.includes(k)} style=${{ "--tag": PE.GRADE_COLORS[PE.keyGrade(k)] }} onClick=${() => setJSel(jSel.includes(k) ? jSel.filter((x) => x !== k) : [...jSel, k])}>${k}</button>`)}</div></div>
-            <div className="joint-step"><small>합반 교시</small><div className="joint-row">${periods.map((p) => h`<button key=${p} type="button" className=${cn("joint-b", jPs.includes(p) && "on gA")} aria-pressed=${jPs.includes(p)} onClick=${() => setJPs(jPs.includes(p) ? jPs.filter((x) => x !== p) : [...jPs, p])}><small>${p}교시</small><b className="num">${dayMap[p] || "–"}</b></button>`)}</div></div>
+            <div className="joint-step"><small>합반 교시</small><div className="joint-row jp">${(() => { const out = []; let i = 0; const lbl = jSel.length ? jLabel(jSel) : "합반";
+              while (i < periods.length) { const p = periods[i];
+                if (!jPs.includes(p)) { out.push(h`<button key=${p} type="button" className="joint-b" aria-pressed=${false} onClick=${() => setJPs([...jPs, p])}><small>${p}교시</small><b className="num">${"\u00a0"}</b></button>`); i++; continue; }
+                let j = i; while (j + 1 < periods.length && jPs.includes(periods[j + 1])) j++; const n = j - i + 1; const seg = periods.slice(i, j + 1);
+                out.push(h`<div key=${"m" + p} className="joint-merge" style=${{ "--n": n }}><span className="jm-t"><small>${n > 1 ? p + "~" + periods[j] : p}교시</small><b className="num">${lbl}</b></span>${seg.map((q) => h`<button key=${q} type="button" aria-label=${q + "교시 빼기"} onClick=${() => setJPs(jPs.filter((x) => x !== q))}></button>`)}</div>`); i = j + 1; }
+              return out; })()}</div></div>
           </div></div>`}
         <div className="dialog-foot"><div><${PE.Button} onClick=${() => S.setScheduleDay(dayEdit, { ...weeklyOf(dayEdit) })}>기초 시간표로 채우기<//></div><div><${PE.Button} variant="danger" onClick=${() => { S.setScheduleDay(dayEdit, {}); S.setJoint(dayEdit, null); setJSel([]); setJPs([]); }}>삭제<//><${PE.Button} variant="primary" onClick=${closeDay}>완료<//></div></div>` : null}<//>
 
