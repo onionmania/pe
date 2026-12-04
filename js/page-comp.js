@@ -51,6 +51,13 @@
   }
 
   /* ---------- 순위 ---------- */
+  /* 승점이 같을 때 우선순위: 득실차(diff) · 다득점(f) · 승자승(h2h)을 고른 순서대로 */
+  const TIE_NAME = { diff: "득실차", f: "다득점", h2h: "승자승" };
+  const tieOf = (c) => (c.scoring === "wdl" ? ["h2h"] : Array.isArray(c.tieOrder) && c.tieOrder.length === 3 ? c.tieOrder : c.tie === "h2h" ? ["h2h", "diff", "f"] : ["diff", "f", "h2h"]);
+  const TieOrder = ({ value, onChange }) => { const [pend, setPend] = useState([]);
+    const tap = (k) => { if (pend.includes(k)) { setPend(pend.filter((x) => x !== k)); return; } const n = [...pend, k]; if (n.length >= 2) { const rest = Object.keys(TIE_NAME).filter((x) => !n.includes(x)); setPend([]); onChange([...n, ...rest]); } else setPend(n); };
+    const show = pend.length ? pend : value;
+    return h`<div className="seg tie-seg" role="group" aria-label="동률 우선순위">${Object.keys(TIE_NAME).map((k) => { const i = show.indexOf(k); return h`<button key=${k} type="button" aria-pressed=${pend.length ? pend.includes(k) : true} className=${cn(pend.length && i < 0 && "off")} onClick=${() => tap(k)}><i className="tie-n num">${i >= 0 ? i + 1 : ""}</i>${TIE_NAME[k]}</button>`; })}</div>`; };
   function standings(c) {
     const T = new Map(c.entrants.map((e) => [e.id, { id: e.id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0 }]));
     for (const m of c.matches) { const r = c.res[m.id]; if (!r) continue; const A = T.get(m.a), B = T.get(m.b); if (!A || !B) continue; A.p++; B.p++;
@@ -59,8 +66,12 @@
     const rows = [...T.values()].map((x) => ({ ...x, pts: x.w * c.pts.w + x.d * c.pts.d + x.l * c.pts.l, diff: x.f - x.a }));
     const h2h = (x, y) => { let s = 0; for (const m of c.matches) { const r = c.res[m.id]; if (!r) continue; if (m.a === x.id && m.b === y.id) s += r.w === "a" ? 1 : r.w === "b" ? -1 : 0; else if (m.a === y.id && m.b === x.id) s += r.w === "b" ? 1 : r.w === "a" ? -1 : 0; } return s; };
     const order = c.entrants.map((e) => e.id);
-    rows.sort((x, y) => y.pts - x.pts || (c.tie === "h2h" ? h2h(y, x) : 0) || y.diff - x.diff || y.f - x.f || y.w - x.w || (c.tie !== "h2h" ? h2h(y, x) : 0) || order.indexOf(x.id) - order.indexOf(y.id));
-    let rank = 0; rows.forEach((r, i) => { const p = rows[i - 1]; if (!p || p.pts !== r.pts || p.diff !== r.diff || p.f !== r.f || p.w !== r.w) rank = i + 1; r.rank = rank; });
+    const ord = tieOf(c);
+    const cmp = (x, y) => { let v = y.pts - x.pts; if (v) return v;
+      for (const k of ord) { v = k === "h2h" ? h2h(y, x) : k === "diff" ? y.diff - x.diff : y.f - x.f; if (v) return v; }
+      return y.w - x.w; };
+    rows.sort((x, y) => cmp(x, y) || order.indexOf(x.id) - order.indexOf(y.id));
+    let rank = 0; rows.forEach((r, i) => { const p = rows[i - 1]; if (!p || cmp(p, r) !== 0) rank = i + 1; r.rank = rank; });
     return rows;
   }
 
@@ -76,7 +87,7 @@
           ${row("경기 횟수", lock.legs ? "기록이 있어서 바꿀 수 없어요" : "", h`<${PE.Seg} label="경기 횟수" value=${d.legs} onChange=${(v) => set("legs", v)} options=${[{ value: 1, label: "한 번씩" }, { value: 2, label: "두 번씩" }].map((o) => ({ ...o, disabled: lock.legs && o.value !== d.legs }))} />`)}
           ${row("무승부", lock.noDraw ? "무승부 기록이 있어서 끌 수 없어요" : "", h`<${PE.Seg} label="무승부" value=${d.draw ? "y" : "n"} onChange=${(v) => set("draw", v === "y")} options=${[{ value: "n", label: "없음", disabled: lock.noDraw }, { value: "y", label: "있음" }]} />`)}
           ${row("승점", "", h`<span className="pts-in">${["w", "d", "l"].map((k) => (k === "d" && !d.draw ? null : h`<label key=${k}>${{ w: "승", d: "무", l: "패" }[k]}<${PE.NumIn} label=${"승점 " + k} max=${9} value=${d.pts[k]} onChange=${(v) => set("pts", { ...d.pts, [k]: v })} /></label>`))}</span>`)}
-          ${row("승점이 같을 때", "", h`<${PE.Seg} label="동률 기준" value=${d.scoring === "wdl" ? "h2h" : d.tie} onChange=${(v) => set("tie", v)} options=${d.scoring === "wdl" ? [{ value: "h2h", label: "승자승" }] : [{ value: "diff", label: "득실차" }, { value: "h2h", label: "승자승" }]} />`)}</div>`
+          ${row("승점이 같을 때", "", d.scoring === "wdl" ? h`<${PE.Seg} label="동률 기준" value="h2h" onChange=${() => {}} options=${[{ value: "h2h", label: "승자승" }]} />` : h`<${TieOrder} value=${d.tieOrder} onChange=${(v) => set("tieOrder", v)} />`)}</div>`
         : h`<div className="wiz-sec"><b className="sec-t">토너먼트</b>
           ${row("3·4위전", "", h`<${PE.Seg} label="3·4위전" value=${d.third ? "y" : "n"} onChange=${(v) => set("third", v === "y")} options=${[{ value: "n", label: "없음" }, { value: "y", label: "진행" }]} />`)}
           ${lock.edit ? null : row("대진 배치", "", h`<${PE.Seg} label="대진 배치" value=${d.seed} onChange=${(v) => set("seed", v)} options=${[{ value: "random", label: "무작위" }, { value: "order", label: "고른 순서" }]} />`)}</div>`}
@@ -92,7 +103,7 @@
   function CompEdit({ c, onSave, onClose }) {
     const played = Object.keys(c.res || {}).length > 0; const isL = c.format === "league";
     const hasDraw = Object.values(c.res || {}).some((r) => r && r.w === "d");
-    const [d, setD] = useState({ name: c.name, legs: c.legs, pts: { ...c.pts }, draw: !!c.draw, tie: c.tie, third: !!c.third, scoring: c.scoring, useTarget: !!c.target, target: c.target || 11, sets: c.sets || 3, courts: c.courts });
+    const [d, setD] = useState({ name: c.name, legs: c.legs, pts: { ...c.pts }, draw: !!c.draw, tieOrder: tieOf(c), third: !!c.third, scoring: c.scoring, useTarget: !!c.target, target: c.target || 11, sets: c.sets || 3, courts: c.courts });
     const set = (k, v, x) => setD({ ...d, [k]: v, ...(x || {}) });
     return h`<${PE.Dialog} open=${true} onClose=${onClose}><h2>대회 설정</h2>
       <p className="sub">${played ? "경기 기록이 있어서 일부 항목은 바꿀 수 없어요. 승점 같은 규칙은 바꾸면 지금까지의 기록에도 바로 적용돼요." : "아직 기록이 없어서 모든 규칙을 바꿀 수 있어요."}</p>
@@ -141,7 +152,7 @@
 
   function CompWizard({ students, classes, onClose, onCreate }) {
     const [step, setStep] = useState(0);
-    const [d, setD] = useState({ name: "", format: "league", legs: 1, pts: { w: 2, d: 1, l: 0 }, draw: false, tie: "diff", third: false, seed: "random", scoring: "score", useTarget: false, target: 11, sets: 3, courts: 1, unit: "individual" });
+    const [d, setD] = useState({ name: "", format: "league", legs: 1, pts: { w: 2, d: 1, l: 0 }, draw: false, tieOrder: ["diff", "f", "h2h"], third: false, seed: "random", scoring: "score", useTarget: false, target: 11, sets: 3, courts: 1, unit: "individual" });
     const [people, setPeople] = useState([]); const [cls, setCls] = useState([]);
     const [teams, setTeams] = useState(() => [1, 2, 3, 4].map((n) => ({ id: PE.uid(), name: `${n}팀`, members: [] })));
     const [pool, setPool] = useState([]); const [hold, setHold] = useState([]);
@@ -157,7 +168,7 @@
     const ok = [d.name.trim().length > 0, true, true, n >= 2][step];
     const create = () => {
       const es = d.format === "tournament" && d.seed === "random" ? shuffleArr(entrants) : entrants; const ids = es.map((e) => e.id);
-      const c = { id: PE.uid(), name: d.name.trim(), format: d.format, legs: d.legs, pts: d.pts, draw: isL && d.draw, tie: d.scoring === "wdl" ? "h2h" : d.tie, third: d.third, scoring: d.scoring, target: d.scoring === "score" && d.useTarget ? d.target : null, sets: d.sets, courts: d.courts, unit: d.unit, entrants: es, res: {}, created: PE.today() };
+      const c = { id: PE.uid(), name: d.name.trim(), format: d.format, legs: d.legs, pts: d.pts, draw: isL && d.draw, tie: d.scoring === "wdl" || d.tieOrder[0] === "h2h" ? "h2h" : "diff", tieOrder: d.tieOrder, third: d.third, scoring: d.scoring, target: d.scoring === "score" && d.useTarget ? d.target : null, sets: d.sets, courts: d.courts, unit: d.unit, entrants: es, res: {}, created: PE.today() };
       if (isL) c.matches = leagueMatches(ids, d.legs, d.courts); else c.slots = makeSlots(ids);
       onCreate(c);
     };
@@ -290,7 +301,7 @@
       ${cvm ? h`<span className="m-top">${pill}${x.bigm ? h`<span className="bigtag">${I("flame")}빅매치</span>` : null}</span>` : h`<span className="m-meta">${pill}${x.bigm ? h`<span className="bigtag">${I("flame")}빅매치</span>` : h`<span className="badge num">${x.round + 1}R</span>`}${c.courts > 1 ? h`<span className="badge num">${x.court}경기장</span>` : null}</span>`}
       <b className=${cn("m-a", x.res && x.res.w === "a" && "win", out[x.a] && "out")}>${lbl(x.a)}</b><span className=${cn("m-sc num", !x.res && "vs")}>${scText(c, x.res)}</span><b className=${cn("m-b", x.res && x.res.w === "b" && "win", out[x.b] && "out")}>${lbl(x.b)}</b></div>`; };
     const saveEdit = (d) => {
-      upd((x) => { const pl = Object.keys(x.res || {}).length > 0; const n = { ...x, name: d.name.trim(), pts: d.pts, tie: (pl ? x.scoring : d.scoring) === "wdl" ? "h2h" : d.tie, courts: d.courts };
+      upd((x) => { const pl = Object.keys(x.res || {}).length > 0; const n = { ...x, name: d.name.trim(), pts: d.pts, tie: (pl ? x.scoring : d.scoring) === "wdl" || d.tieOrder[0] === "h2h" ? "h2h" : "diff", tieOrder: d.tieOrder, courts: d.courts };
         if (x.format === "league") n.draw = d.draw; else n.third = d.third;
         n.target = (pl ? x.scoring : d.scoring) === "score" && d.useTarget ? d.target : null;
         if (!pl) { n.scoring = d.scoring; n.sets = d.sets; if (x.format === "league" && d.legs !== x.legs) { n.legs = d.legs; n.matches = leagueMatches(x.entrants.map((e) => e.id), d.legs, d.courts); n.live = {}; } }
@@ -357,7 +368,7 @@
         <section className="card"><div className="card-head tight"><div className="card-title">순위표</div></div>
           <div className="paps-scroll"><table className="rank-t"><thead><tr><th>순위</th><th className="l">참가자</th><th>경기</th><th>승</th>${c.draw ? h`<th>무</th>` : null}<th>패</th>${showFA ? h`<th>득</th><th>실</th><th>차</th>` : null}<th>승점</th></tr></thead>
             <tbody>${rows.map((r) => h`<tr key=${r.id} className=${cn(r.rank === 1 && r.p > 0 && "top")}><td className="num">${r.rank}</td><td className="l"><button type="button" className=${cn("rk-btn", out[r.id] && "out", big[r.id] && "big")} title="누르면 불참·빅매치를 정해요" onClick=${(e) => openMenu(e, r.id)}><b className="rk-nm">${nm(r.id)}</b>${big[r.id] ? h`<span className="fire">${I("flame")}</span>` : null}</button></td><td className="num">${r.p}</td><td className="num">${r.w}</td>${c.draw ? h`<td className="num">${r.d}</td>` : null}<td className="num">${r.l}</td>${showFA ? h`<td className="num">${r.f}</td><td className="num">${r.a}</td><td className="num">${r.diff > 0 ? "+" + r.diff : r.diff}</td>` : null}<td className="num pts">${r.pts}</td></tr>`)}</tbody></table></div>
-          <p className="card-sub" style=${{ marginTop: 10 }}>승점이 같으면 ${c.scoring === "wdl" ? "승자승 → 승수" : c.tie === "h2h" ? "승자승 → 득실차 → 다득점" : "득실차 → 다득점 → 승자승"} 순이에요.<br />이름을 누르면 오늘 <b>불참</b>이나 <b>빅매치</b>를 정할 수 있어요.</p></section>
+          <p className="card-sub" style=${{ marginTop: 10 }}>승점이 같으면 ${c.scoring === "wdl" ? "승자승 → 승수" : tieOf(c).map((k) => TIE_NAME[k]).join(" → ")} 순이에요.<br />이름을 누르면 오늘 <b>불참</b>이나 <b>빅매치</b>를 정할 수 있어요.</p></section>
         <section className="card"><div className="card-head tight"><div className="card-title">경기 일정</div>
           <div className="bar-btns"><${PE.Seg} label="경기 거르기" value=${pend ? "p" : "a"} onChange=${(v) => setPend(v === "p")} options=${[{ value: "a", label: "모든 경기" }, { value: "p", label: "예정 경기" }]} />
           ${c.courts > 1 ? h`<${PE.Seg} label="보기 방식" value=${cv ? "c" : "a"} onChange=${(v) => setCv(v === "c")} options=${[{ value: "a", label: "한 줄 보기" }, { value: "c", label: "경기장 보기" }]} />` : null}</div></div>

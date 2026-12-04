@@ -178,7 +178,7 @@
 
   function Paps() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const sem = S.state.prefs.sem || (PE.currentSem(yd, PE.today()) === 2 ? 2 : 1); const P = yd.paps.s[sem]; const items = P.items; const rec = P.rec; const showScore = !!S.state.prefs.papsScore;
-    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false);
+    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null);
     const keys = classes.map((c) => c.key);
     const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
     const pick = (k) => { if (shown.includes(k)) return setSel(shown.filter((x) => x !== k)); setSel([...shown, k]); };
@@ -191,6 +191,12 @@
     /* 화면 칸 구성 */
     const cols = [];
     for (const el of ELEMENTS) { const it = items[el.key]; const f = FIELDS[it]; f.forEach((x, i) => cols.push({ kind: "f", el: el.key, f: x, grp: i === 0, single: f.length === 1, unit: ITEMS[it].unit })); if (f.length > 1 && showScore) cols.push({ kind: "res", el: el.key, item: it }); }
+
+    /* 열 머리글 눌러 정렬: 원래 순서 → 오름차순 → 내림차순 → 원래 순서 (반 안에서 정렬) */
+    const sortVal = (x, ev, r) => { if (!sort) return null; const k = sort.key; const v = k === "height" ? r.height : k === "weight" ? r.weight : k === "bmi" ? ev.bmi : k === "total" ? ev.total : k.startsWith("res:") ? ev.best[k.slice(4)] : r[k.slice(2)]; return typeof v === "number" && Number.isFinite(v) ? v : null; };
+    const toggleSort = (key) => setSort((p) => (!p || p.key !== key ? { key, dir: 1 } : p.dir === 1 ? { key, dir: -1 } : null));
+    const SortTh = ({ k, className, rowSpan, children }) => h`<th rowSpan=${rowSpan} className=${cn(className, "sortable", sort && sort.key === k && "sorted")} aria-sort=${sort && sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"} title="눌러서 오름차순·내림차순·원래대로" onClick=${() => toggleSort(k)}>${children}<i className="sort-ar">${sort && sort.key === k ? (sort.dir === 1 ? "▲" : "▼") : ""}</i></th>`;
+    const ordered = (g) => { if (!sort) return g.list; const m = new Map(g.list.map((x) => { const r = rec[x.id] || {}; return [x.id, sortVal(x, evaluate(x, r, items), r)]; })); return g.list.map((x, i) => [x, i]).sort((a, b) => { const va = m.get(a[0].id), vb = m.get(b[0].id); if (va == null && vb == null) return a[1] - b[1]; if (va == null) return 1; if (vb == null) return -1; return (va - vb) * sort.dir || a[1] - b[1]; }).map((q) => q[0]); };
 
     const doTemplate = async (ks) => {
       const fcols = cols.filter((c) => c.kind === "f");
@@ -214,9 +220,9 @@
       ${rows.length === 0 ? null : h`<section className="card paps-card"><div className="paps-scroll"><table className="paps">
         <thead><tr><th rowSpan="2" className="c-cls">반</th><th rowSpan="2" className="c-no">번호</th><th rowSpan="2" className="c-nm">이름</th><th rowSpan="2" className="c-gd">성별</th>
           ${ELEMENTS.map((el) => { const it = items[el.key]; const n = FIELDS[it].length; return h`<th key=${el.key} colSpan=${n > 1 && showScore ? n + 1 : n} className="mc grp ghead"><b>${LABEL[it]}</b></th>`; })}
-          <th rowSpan="2" className="mc grp"><b>신장</b><small>cm</small></th><th rowSpan="2" className="mc"><b>체중</b><small>kg</small></th><th rowSpan="2" className="mc"><b>비만</b><small>BMI</small></th>${showScore ? h`<th rowSpan="2" className="mc c-tot"><b>종합</b><small>점수 · 등급</small></th>` : null}</tr>
-        <tr>${cols.map((c, i) => c.kind === "res" ? h`<th key=${"r" + i} className="mc sub"><small>최고${showScore ? " · 점수" : ""}</small></th>` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
-        <tbody>${rows.map((g) => g.list.map((x, i) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
+          <${SortTh} k="height" rowSpan="2" className="mc grp"><b>신장</b><small>cm</small><//><${SortTh} k="weight" rowSpan="2" className="mc"><b>체중</b><small>kg</small><//><${SortTh} k="bmi" rowSpan="2" className="mc"><b>비만</b><small>BMI</small><//>${showScore ? h`<${SortTh} k="total" rowSpan="2" className="mc c-tot"><b>종합</b><small>점수 · 등급</small><//>` : null}</tr>
+        <tr>${cols.map((c, i) => c.kind === "res" ? h`<${SortTh} key=${"r" + i} k=${"res:" + c.el} className="mc sub"><small>최고${showScore ? " · 점수" : ""}</small><//>` : c.single ? h`<${SortTh} key=${c.f.k} k=${"f:" + c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small><//>` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
+        <tbody>${rows.map((g) => ordered(g).map((x, i) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
           return h`<tr key=${x.id} className=${cn(i === 0 && "cls-first")} style=${{ "--tag": PE.GRADE_COLORS[g.c.grade] }}>
             <td className="c-cls"><${PE.ClassTag} k=${g.c.key} /></td>
             <td className="num c-no">${x.number}</td><td className=${cn("c-nm", "g-" + x.gender)}>${x.name}</td>

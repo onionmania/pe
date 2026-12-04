@@ -1570,3 +1570,12 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 /* PAPS 종합 열: 구분선 + 연한 색 */
 .paps th.c-tot, .paps td.c-tot { border-left: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .paps th.c-tot b { color: var(--primary); } .paps td.c-tot b { color: var(--text-1, inherit); }
+/* 동률 우선순위 선택 */
+.tie-seg button { gap: 5px; } .tie-seg .tie-n { font-style: normal; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: 800; background: var(--primary); color: #fff; } .tie-seg .tie-n:empty { display: none; }
+.tie-seg button.off { opacity: .55; }
+
+/* 업데이트 26: PAPS 열 정렬 */
+.paps th.sortable{cursor:pointer;user-select:none}
+.paps th.sortable:hover{background:color-mix(in srgb,var(--primary) 8%,var(--surface,#fff))}
+.paps th.sorted{color:var(--primary)}
+.paps th .sort-ar{font-style:normal;font-size:10px;margin-left:2px;color:var(--primary)}
