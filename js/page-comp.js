@@ -54,10 +54,10 @@
   /* 승점이 같을 때 우선순위: 득실차(diff) · 다득점(f) · 승자승(h2h)을 고른 순서대로 */
   const TIE_NAME = { diff: "득실차", f: "다득점", h2h: "승자승" };
   const tieOf = (c) => (c.scoring === "wdl" ? ["h2h"] : Array.isArray(c.tieOrder) && c.tieOrder.length === 3 ? c.tieOrder : c.tie === "h2h" ? ["h2h", "diff", "f"] : ["diff", "f", "h2h"]);
-  const TieOrder = ({ value, onChange }) => { const [pend, setPend] = useState([]);
-    const tap = (k) => { if (pend.includes(k)) { setPend(pend.filter((x) => x !== k)); return; } const n = [...pend, k]; if (n.length >= 2) { const rest = Object.keys(TIE_NAME).filter((x) => !n.includes(x)); setPend([]); onChange([...n, ...rest]); } else setPend(n); };
-    const show = pend.length ? pend : value;
-    return h`<div className="seg tie-seg" role="group" aria-label="동률 우선순위">${Object.keys(TIE_NAME).map((k) => { const i = show.indexOf(k); return h`<button key=${k} type="button" aria-pressed=${pend.length ? pend.includes(k) : true} className=${cn(pend.length && i < 0 && "off")} onClick=${() => tap(k)}><i className="tie-n num">${i >= 0 ? i + 1 : ""}</i>${TIE_NAME[k]}</button>`; })}</div>`; };
+  const TieOrder = ({ value, onChange }) => { const [pend, setPend] = useState([]); const [ed, setEd] = useState(false);
+    const tap = (k) => { setEd(true); if (pend.includes(k)) { setPend(pend.filter((x) => x !== k)); return; } const n = [...pend, k]; if (n.length >= 2) { const rest = Object.keys(TIE_NAME).filter((x) => !n.includes(x)); setPend([]); setEd(false); onChange([...n, ...rest]); } else setPend(n); };
+    const show = ed ? pend : value;
+    return h`<div className="seg tie-seg" role="group" aria-label="동률 우선순위">${Object.keys(TIE_NAME).map((k) => { const i = show.indexOf(k); return h`<button key=${k} type="button" aria-pressed=${ed ? pend.includes(k) : true} className=${cn(ed && i < 0 && "off")} onClick=${() => tap(k)}><i className="tie-n num">${i >= 0 ? i + 1 : ""}</i>${TIE_NAME[k]}</button>`; })}</div>`; };
   function standings(c) {
     const T = new Map(c.entrants.map((e) => [e.id, { id: e.id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0 }]));
     for (const m of c.matches) { const r = c.res[m.id]; if (!r) continue; const A = T.get(m.a), B = T.get(m.b); if (!A || !B) continue; A.p++; B.p++;

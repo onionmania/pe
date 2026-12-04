@@ -189,17 +189,21 @@
     const colHas = useMemo(() => { const m = {}; for (const g of rows) for (const x of g.list) for (const [k, v] of Object.entries(rec[x.id] || {})) if (v != null) m[k] = true; return m; }, [rows, rec]);
 
     /* 화면 칸 구성 */
-    const cols = [];
-    for (const el of ELEMENTS) { const it = items[el.key]; const f = FIELDS[it]; f.forEach((x, i) => cols.push({ kind: "f", el: el.key, f: x, grp: i === 0, single: f.length === 1, unit: ITEMS[it].unit })); if (f.length > 1 && showScore) cols.push({ kind: "res", el: el.key, item: it }); }
+    const fcols = [];
+    for (const el of ELEMENTS) { const it = items[el.key]; const f = FIELDS[it]; f.forEach((x, i) => fcols.push({ kind: "f", el: el.key, f: x, grp: i === 0, single: f.length === 1, unit: ITEMS[it].unit })); }
+    /* 점수 보기 = 보기 전용: 종목마다 '최고(기록)' 열 + '점수' 열 */
+    const cols = showScore ? ELEMENTS.flatMap((el) => [{ kind: "res", el: el.key, grp: true, unit: ITEMS[items[el.key]].unit, multi: FIELDS[items[el.key]].length > 1 }, { kind: "sc", el: el.key }]) : fcols;
 
     /* 열 머리글 눌러 정렬: 원래 순서 → 오름차순 → 내림차순 → 원래 순서 (반 안에서 정렬) */
-    const sortVal = (x, ev, r) => { if (!sort) return null; const k = sort.key; const v = k === "height" ? r.height : k === "weight" ? r.weight : k === "bmi" ? ev.bmi : k === "total" ? ev.total : k.startsWith("res:") ? ev.best[k.slice(4)] : r[k.slice(2)]; return typeof v === "number" && Number.isFinite(v) ? v : null; };
+    const sortVal = (x, ev, r) => { if (!sort) return null; const k = sort.key; const v = k === "height" ? r.height : k === "weight" ? r.weight : k === "bmi" ? ev.bmi : k === "total" ? ev.total : k.startsWith("res:") ? ev.best[k.slice(4)] : k.startsWith("sc:") ? (ev.parts[k.slice(3)] ? ev.parts[k.slice(3)].score : null) : r[k.slice(2)]; return typeof v === "number" && Number.isFinite(v) ? v : null; };
     const toggleSort = (key) => setSort((p) => (!p || p.key !== key ? { key, dir: 1 } : p.dir === 1 ? { key, dir: -1 } : null));
-    const SortTh = ({ k, className, rowSpan, children }) => h`<th rowSpan=${rowSpan} className=${cn(className, "sortable", sort && sort.key === k && "sorted")} aria-sort=${sort && sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"} title="눌러서 오름차순·내림차순·원래대로" onClick=${() => toggleSort(k)}>${children}<i className="sort-ar">${sort && sort.key === k ? (sort.dir === 1 ? "▲" : "▼") : ""}</i></th>`;
-    const ordered = (g) => { if (!sort) return g.list; const m = new Map(g.list.map((x) => { const r = rec[x.id] || {}; return [x.id, sortVal(x, evaluate(x, r, items), r)]; })); return g.list.map((x, i) => [x, i]).sort((a, b) => { const va = m.get(a[0].id), vb = m.get(b[0].id); if (va == null && vb == null) return a[1] - b[1]; if (va == null) return 1; if (vb == null) return -1; return (va - vb) * sort.dir || a[1] - b[1]; }).map((q) => q[0]); };
+    const SortTh = ({ k, className, rowSpan, label, sub }) => { const on = sort && sort.key === k; const ar = h`<i className="sort-ar">${on ? (sort.dir === 1 ? "▲" : "▼") : ""}</i>`; return h`<th rowSpan=${rowSpan} className=${cn(className, "sortable", on && "sorted")} aria-sort=${on ? (sort.dir === 1 ? "ascending" : "descending") : "none"} title="눌러서 오름차순·내림차순·원래대로" onClick=${() => toggleSort(k)}>${label ? h`<b>${label}${ar}</b><small>${sub}</small>` : h`<small>${sub}${ar}</small>`}</th>`; };
+    /* 정렬하면 고른 반 전체 학생을 한꺼번에 정렬 (반 구분 없음) */
+    const flat = () => { const all = rows.flatMap((g) => g.list.map((x) => ({ x, g }))); if (!sort) return all.map((q, i) => ({ ...q, first: i === 0 || q.g !== all[i - 1].g }));
+      const m = new Map(all.map((q) => { const r = rec[q.x.id] || {}; return [q.x.id, sortVal(q.x, evaluate(q.x, r, items), r)]; }));
+      return all.map((q, i) => [q, i]).sort((a, b) => { const va = m.get(a[0].x.id), vb = m.get(b[0].x.id); if (va == null && vb == null) return a[1] - b[1]; if (va == null) return 1; if (vb == null) return -1; return (va - vb) * sort.dir || a[1] - b[1]; }).map((q) => ({ ...q[0], first: false })); };
 
     const doTemplate = async (ks) => {
-      const fcols = cols.filter((c) => c.kind === "f");
       const head = ["학년", "반", "번호", "이름", ...fcols.map((c) => fieldLabel(c.f)), "신장", "체중"];
       const out = [head];
       for (const c of classes.filter((q) => ks.includes(q.key))) for (const x of yd.students.filter((s) => s.grade === c.grade && s.klass === c.klass).sort((a, b) => a.number - b.number)) {
@@ -219,21 +223,24 @@
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : null}
       ${rows.length === 0 ? null : h`<section className="card paps-card"><div className="paps-scroll"><table className="paps">
         <thead><tr><th rowSpan="2" className="c-cls">반</th><th rowSpan="2" className="c-no">번호</th><th rowSpan="2" className="c-nm">이름</th><th rowSpan="2" className="c-gd">성별</th>
-          ${ELEMENTS.map((el) => { const it = items[el.key]; const n = FIELDS[it].length; return h`<th key=${el.key} colSpan=${n > 1 && showScore ? n + 1 : n} className="mc grp ghead"><b>${LABEL[it]}</b></th>`; })}
-          <${SortTh} k="height" rowSpan="2" className="mc grp"><b>신장</b><small>cm</small><//><${SortTh} k="weight" rowSpan="2" className="mc"><b>체중</b><small>kg</small><//><${SortTh} k="bmi" rowSpan="2" className="mc"><b>비만</b><small>BMI</small><//>${showScore ? h`<${SortTh} k="total" rowSpan="2" className="mc c-tot"><b>종합</b><small>점수 · 등급</small><//>` : null}</tr>
-        <tr>${cols.map((c, i) => c.kind === "res" ? h`<${SortTh} key=${"r" + i} k=${"res:" + c.el} className="mc sub"><small>최고${showScore ? " · 점수" : ""}</small><//>` : c.single ? h`<${SortTh} key=${c.f.k} k=${"f:" + c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small><//>` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
-        <tbody>${rows.map((g) => ordered(g).map((x, i) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
-          return h`<tr key=${x.id} className=${cn(i === 0 && "cls-first")} style=${{ "--tag": PE.GRADE_COLORS[g.c.grade] }}>
+          ${ELEMENTS.map((el) => { const it = items[el.key]; const n = FIELDS[it].length; return h`<th key=${el.key} colSpan=${showScore ? 2 : n} className="mc grp ghead"><b>${LABEL[it]}</b></th>`; })}
+          <${SortTh} k="height" rowSpan="2" className="mc grp" label="신장" sub="cm" /><${SortTh} k="weight" rowSpan="2" className="mc" label="체중" sub="kg" /><${SortTh} k="bmi" rowSpan="2" className="mc" label="비만" sub="BMI" />${showScore ? h`<${SortTh} k="total" rowSpan="2" className="mc c-tot" label="종합" sub="점수 · 등급" />` : null}</tr>
+        <tr>${cols.map((c, i) => c.kind === "res" ? h`<${SortTh} key=${"r" + i} k=${"res:" + c.el} className="mc sub grp" sub=${(c.multi ? "최고" : "기록") + " (" + c.unit + ")"} />`
+          : c.kind === "sc" ? h`<${SortTh} key=${"s" + i} k=${"sc:" + c.el} className="mc sub" sub="점수" />`
+          : c.single ? h`<${SortTh} key=${c.f.k} k=${"f:" + c.f.k} className=${cn("mc sub", c.grp && "grp")} sub=${(c.f.sub ? c.f.sub + " " : "") + "(" + c.unit + ")"} />` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
+        <tbody>${flat().map(({ x, g, first }) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
+          return h`<tr key=${x.id} className=${cn(first && "cls-first")} style=${{ "--tag": PE.GRADE_COLORS[g.c.grade] }}>
             <td className="c-cls"><${PE.ClassTag} k=${g.c.key} /></td>
             <td className="num c-no">${x.number}</td><td className=${cn("c-nm", "g-" + x.gender)}>${x.name}</td>
             <td className="c-gd"><span className=${cn("g-pill", x.gender)}>${x.gender === "M" ? "남" : x.gender === "F" ? "여" : "–"}</span></td>
             ${cols.map((c, ci) => c.kind === "res"
-              ? h`<td key=${"r" + ci} className="c-res num">${ev.best[c.el] != null ? h`<b>${ev.best[c.el]}</b>` : h`<em>–</em>`}${showScore ? h`<${Pt} r=${ev.parts[c.el]} />` : null}</td>`
-              : h`<td key=${c.f.k} className=${cn(c.grp && "grp")}><${Cell} label=${`${x.name} ${fieldLabel(c.f)}`} col=${c.f.k} unit=${c.unit} value=${r[c.f.k]} miss=${r[c.f.k] == null && colHas[c.f.k]} onCommit=${set(x.id, c.f.k)} badge=${c.single && showScore ? h`<${Pt} r=${ev.parts[c.el]} />` : null} /></td>`)}
-            <td className="grp"><${Cell} label=${x.name + " 신장"} col="height" unit="cm" value=${r.height} miss=${r.height == null && colHas.height} onCommit=${set(x.id, "height")} /></td>
-            <td><${Cell} label=${x.name + " 체중"} col="weight" unit="kg" value=${r.weight} miss=${r.weight == null && colHas.weight} onCommit=${set(x.id, "weight")} /></td>
-            <td className="c-bmi num">${ev.bmi != null ? h`<b>${ev.bmi}</b><small>${ev.bmiClass || ""}</small>` : h`<em>–</em>`}</td>
-            ${showScore ? h`<td className="c-tot num">${ev.total != null ? h`<b>${ev.total}점</b><i className=${cn("pg", "t" + ev.grade)}>${ev.grade}등급</i>` : ev.noSex ? h`<em title="명렬표에서 성별을 먼저 정해 주세요">성별 필요</em>` : h`<em>–</em>`}</td>` : null}</tr>`; }))}</tbody></table></div></section>`}
+              ? h`<td key=${"r" + ci} className="c-res num grp">${ev.best[c.el] != null ? h`<b>${ev.best[c.el]}</b>` : h`<em>–</em>`}</td>`
+              : c.kind === "sc" ? h`<td key=${"s" + ci} className="c-sc"><${Pt} r=${ev.parts[c.el]} /></td>`
+              : h`<td key=${c.f.k} className=${cn(c.grp && "grp")}><${Cell} label=${`${x.name} ${fieldLabel(c.f)}`} col=${c.f.k} unit=${c.unit} value=${r[c.f.k]} miss=${r[c.f.k] == null && colHas[c.f.k]} onCommit=${set(x.id, c.f.k)} /></td>`)}
+            <td className="grp">${showScore ? (r.height != null ? h`<span className="num">${r.height}</span>` : h`<em>–</em>`) : h`<${Cell} label=${x.name + " 신장"} col="height" unit="cm" value=${r.height} miss=${r.height == null && colHas.height} onCommit=${set(x.id, "height")} />`}</td>
+            <td>${showScore ? (r.weight != null ? h`<span className="num">${r.weight}</span>` : h`<em>–</em>`) : h`<${Cell} label=${x.name + " 체중"} col="weight" unit="kg" value=${r.weight} miss=${r.weight == null && colHas.weight} onCommit=${set(x.id, "weight")} />`}</td>
+            <td className="c-bmi num">${ev.bmi != null ? h`<b>${ev.bmi}</b><small>${ev.bmiClass || ""}</small>${showScore ? h`<${Pt} r=${ev.parts.bmi} />` : null}` : h`<em>–</em>`}</td>
+            ${showScore ? h`<td className="c-tot num">${ev.total != null ? h`<b>${ev.total}점</b><i className=${cn("pg", "t" + ev.grade)}>${ev.grade}등급</i>` : ev.noSex ? h`<em title="명렬표에서 성별을 먼저 정해 주세요">성별 필요</em>` : h`<em>–</em>`}</td>` : null}</tr>`; })}</tbody></table></div></section>`}
       <${ItemsDialog} open=${setOpen} onClose=${() => setSetOpen(false)} items=${items} S=${S} sem=${sem} />
       <${StandardDialog} open=${stdOpen} onClose=${() => setStdOpen(false)} items=${items} classes=${classes} />
       <${PapsImport} open=${imp} onClose=${() => setImp(false)} students=${yd.students} classes=${classes} preset=${shown.length ? shown : keys.slice(0, 1)} onTemplate=${doTemplate} onApply=${(by) => S.setPapsBulk(sem, by)} />

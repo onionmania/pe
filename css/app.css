@@ -1579,3 +1579,6 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .paps th.sortable:hover{background:color-mix(in srgb,var(--primary) 8%,var(--surface,#fff))}
 .paps th.sorted{color:var(--primary)}
 .paps th .sort-ar{font-style:normal;font-size:10px;margin-left:2px;color:var(--primary)}
+.paps th.sortable b,.paps th.sortable small{white-space:nowrap}
+.paps th .sort-ar{display:inline-block;min-width:0;vertical-align:baseline}
+.paps td.c-sc{text-align:center}
