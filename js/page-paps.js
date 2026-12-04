@@ -37,7 +37,7 @@
   function bestOf(item, rec) {
     const f = FIELDS[item];
     if (f.length === 1) { const v = rec[f[0].k]; return typeof v === "number" ? v : null; }
-    if (item === "악력") { const r = nums(rec, ["악력|R1", "악력|R2"]), l = nums(rec, ["악력|L1", "악력|L2"]); const sides = [r, l].filter((a) => a.length).map((a) => Math.max(...a)); return sides.length ? Math.round((sides.reduce((a, b) => a + b, 0) / sides.length) * 10) / 10 : null; }
+    if (item === "악력") { const v = nums(rec, ["악력|R1", "악력|R2", "악력|L1", "악력|L2"]); return v.length ? Math.max(...v) : null; }
     const a = nums(rec, f.map((x) => x.k)); if (!a.length) return null;
     return ITEMS[item].low ? Math.min(...a) : Math.max(...a);
   }
@@ -214,8 +214,8 @@
       ${rows.length === 0 ? null : h`<section className="card paps-card"><div className="paps-scroll"><table className="paps">
         <thead><tr><th rowSpan="2" className="c-cls">반</th><th rowSpan="2" className="c-no">번호</th><th rowSpan="2" className="c-nm">이름</th><th rowSpan="2" className="c-gd">성별</th>
           ${ELEMENTS.map((el) => { const it = items[el.key]; const n = FIELDS[it].length; return h`<th key=${el.key} colSpan=${n > 1 && showScore ? n + 1 : n} className="mc grp ghead"><b>${LABEL[it]}</b></th>`; })}
-          <th rowSpan="2" className="mc grp"><b>신장</b><small>cm</small></th><th rowSpan="2" className="mc"><b>체중</b><small>kg</small></th><th rowSpan="2" className="mc"><b>비만</b><small>BMI</small></th>${showScore ? h`<th rowSpan="2" className="mc"><b>종합</b><small>점수 · 등급</small></th>` : null}</tr>
-        <tr>${cols.map((c, i) => c.kind === "res" ? h`<th key=${"r" + i} className="mc sub"><small>${c.item === "악력" ? "좌우 평균" : "최고"}${showScore ? " · 점수" : ""}</small></th>` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
+          <th rowSpan="2" className="mc grp"><b>신장</b><small>cm</small></th><th rowSpan="2" className="mc"><b>체중</b><small>kg</small></th><th rowSpan="2" className="mc"><b>비만</b><small>BMI</small></th>${showScore ? h`<th rowSpan="2" className="mc c-tot"><b>종합</b><small>점수 · 등급</small></th>` : null}</tr>
+        <tr>${cols.map((c, i) => c.kind === "res" ? h`<th key=${"r" + i} className="mc sub"><small>최고${showScore ? " · 점수" : ""}</small></th>` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
         <tbody>${rows.map((g) => g.list.map((x, i) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
           return h`<tr key=${x.id} className=${cn(i === 0 && "cls-first")} style=${{ "--tag": PE.GRADE_COLORS[g.c.grade] }}>
             <td className="c-cls"><${PE.ClassTag} k=${g.c.key} /></td>

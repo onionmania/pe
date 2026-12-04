@@ -1566,3 +1566,7 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .joint-merge .jm-t { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; pointer-events: none; padding: 5px 4px; }
 .joint-merge .jm-t small { font-size: var(--fs-xs); color: var(--text-3); } .joint-merge .jm-t b { font-size: var(--fs-sm); white-space: nowrap; }
 .joint-merge button { flex: 1; border: 0; background: transparent; cursor: pointer; min-height: 40px; } .joint-merge button:hover { background: color-mix(in srgb, #ef4444 12%, transparent); }
+.joint-row.jp .joint-b, .joint-merge button { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* PAPS 종합 열: 구분선 + 연한 색 */
+.paps th.c-tot, .paps td.c-tot { border-left: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.paps th.c-tot b { color: var(--primary); } .paps td.c-tot b { color: var(--text-1, inherit); }
