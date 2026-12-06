@@ -1582,3 +1582,38 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .paps th.sortable b,.paps th.sortable small{white-space:nowrap}
 .paps th .sort-ar{display:inline-block;min-width:0;vertical-align:baseline}
 .paps td.c-sc{text-align:center}
+
+/* ===== 업데이트 28 ===== */
+/* 대회 설정: 승점 입력을 알약 버튼(Seg)과 같은 모양으로 */
+.set-row .seg.pts-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); }
+.pts-seg label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: var(--radius-pill); color: var(--text-2); font-weight: 600; font-size: var(--fs-sm); white-space: nowrap; }
+.pts-seg label:focus-within { background: var(--surface); }
+.pts-seg .num-in { width: 34px; height: 24px; padding: 0 2px; border-radius: var(--radius-pill); font-size: var(--fs-sm); background: var(--surface); }
+/* 시간표 월 버튼 줄 */
+.month-tabs .mt-top, .month-tabs .mt-tools { display: contents; }
+@media (max-width: 700px) {
+  .month-tabs { display: grid; gap: 8px; }
+  .month-tabs .grow { display: none; }
+  .month-tabs .mt-top { display: flex; gap: 4px; flex-wrap: nowrap; }
+  .month-tabs .mt-top button { flex: 1 1 0; min-width: 0; padding: 0 2px; height: 30px; font-size: 12.5px; }
+  .month-tabs .mt-tools { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; align-items: center; }
+  .month-tabs .mt-tools .btn.sm { min-width: 0; padding: 0 10px; }
+  .sc-head, .sc { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sc-head > span:first-child, .sc-wk { display: none; }
+  .jbox b { display: none; }
+  .sc-slots .jbox, .sc-slots.row .jbox, .sc-slots.col .jbox { grid-row: auto; grid-column: auto; min-height: calc(8px + var(--n) * 6px); padding: 0; }
+}
+/* PAPS 버튼 한 줄 */
+@media (max-width: 600px) {
+  .roster-bar .bar-btns.paps-btns { flex-wrap: nowrap; gap: 4px; justify-content: stretch; }
+  .paps-btns .btn { flex: 1 1 0; min-width: 0; padding: 0 4px; gap: 3px; font-size: 12px; white-space: nowrap; justify-content: center; }
+  .paps-btns .btn svg { width: 14px; height: 14px; flex: none; }
+}
+/* 세로 대진표: 이름이 잘리지 않게 칸을 이름 폭만큼 확보 (모자라면 옆으로 스크롤) */
+@media (max-width: 700px) {
+  .bracket.v { min-width: calc(var(--n0, 2) * 104px); }
+  .bracket.v .vc { min-width: 104px; }
+  .bracket.v .vc .bm { min-width: 98px; }
+  .bracket.v .bm-l .bm-n > span, .bracket.v .bm-l span { overflow: visible; text-overflow: clip; }
+  .bracket.v .bm-l { gap: 3px; } .bracket.v .bm-l .bm-n { flex: none; white-space: nowrap; }
+}

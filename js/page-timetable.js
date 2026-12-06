@@ -154,13 +154,13 @@
         <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("calendar")}</span>학기 시간표</div>
 </div>
         ${!hasRange ? h`<p className="card-sub">기본 설정에서 ${sem}학기 기간을 정하면 달력이 나타나요.</p>` : h`<div>
-          <div className="month-tabs">${months.map((m) => h`<button key=${m} type="button" aria-pressed=${mode !== "cont" && m === view} onClick=${() => pickMonth(m)}>${Number(m.slice(5))}월</button>`)}
-            <button type="button" className="today-btn" disabled=${!todaySem} title=${todaySem ? "오늘 날짜로 이동" : "오늘은 학기 기간이 아니에요"} onClick=${goToday}>오늘</button>
-            <span className="grow"></span>
+          <div className="month-tabs"><div className="mt-top">${months.map((m) => h`<button key=${m} type="button" aria-pressed=${mode !== "cont" && m === view} onClick=${() => pickMonth(m)}>${Number(m.slice(5))}월</button>`)}
+            <button type="button" className="today-btn" disabled=${!todaySem} title=${todaySem ? "오늘 날짜로 이동" : "오늘은 학기 기간이 아니에요"} onClick=${goToday}>오늘</button></div>
+            <span className="grow"></span><div className="mt-tools">
             <${PE.Cycle} label="달력 보기" value=${mode} onChange=${(v) => S.setPref("scMode", v)} options=${[{ value: "month", label: "월별", icon: "calendar" }, { value: "cont", label: "연속", icon: "calrange" }]} />
             <${PE.Cycle} label="수업 배열" value=${layout} onChange=${(v) => S.setPref("scLayout", v)} options=${[{ value: "col", label: "세로", icon: "rows" }, { value: "row", label: "가로", icon: "columns" }]} />
             <${PE.Button} size="sm" variant="danger" disabled=${!hasRange} title="이 학기 시간표를 모두 삭제해요" onClick=${() => setClearOpen(true)}>${I("trash")} 삭제<//>
-            <${PE.Button} size="sm" variant="primary" disabled=${!hasRange || !hasWeekly} title="기초 시간표를 학기 전체 날짜에 채워 넣어요" onClick=${() => setApplyOpen(true)}>${I("wand")} 적용<//></div>
+            <${PE.Button} size="sm" variant="primary" disabled=${!hasRange || !hasWeekly} title="기초 시간표를 학기 전체 날짜에 채워 넣어요" onClick=${() => setApplyOpen(true)}>${I("wand")} 적용<//></div></div>
           <div className="sc-head"><span></span>${PE.DAYS.map((d) => h`<span key=${d}>${d}</span>`)}</div>
           <div className=${cn("sc", layout, mode, dividers && "div")}>${scCells}</div></div>`}
       </section>`}

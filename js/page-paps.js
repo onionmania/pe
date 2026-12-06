@@ -216,7 +216,7 @@
       <div className="roster-bar">
         <div className="roster-tabs">${classes.map((c) => h`<button key=${c.key} type="button" className="cc roster-tab" data-g=${c.grade} aria-pressed=${shown.includes(c.key)} style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} onClick=${() => pick(c.key)}>${c.key}</button>`)}</div>
         <span className="grow"></span>
-        <div className="bar-btns"><${PE.Button} size="sm" onClick=${() => setSetOpen(true)}>${I("settings")} 종목 설정<//>
+        <div className="bar-btns paps-btns"><${PE.Button} size="sm" onClick=${() => setSetOpen(true)}>${I("settings")} 종목 설정<//>
         <${PE.Button} size="sm" aria-pressed=${showScore} className=${showScore ? "toggled" : ""} onClick=${() => S.setPref("papsScore", !showScore)}>${I("eye")} 점수 보기<//>
         <${PE.Button} size="sm" onClick=${() => setStdOpen(true)}>${I("clipboard")} 기준표<//>
         <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setImp(true)}>${I("upload")} 업로드<//></div></div>
