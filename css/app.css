@@ -1617,3 +1617,7 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
   .bracket.v .bm-l .bm-n > span, .bracket.v .bm-l span { overflow: visible; text-overflow: clip; }
   .bracket.v .bm-l { gap: 3px; } .bracket.v .bm-l .bm-n { flex: none; white-space: nowrap; }
 }
+
+/* 업데이트 29: 대회 순위표 열 정렬 */
+.rank-t th.sortable { cursor: pointer; user-select: none; white-space: nowrap; } .rank-t th.sortable:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.rank-t th.sorted { color: var(--primary); } .rank-t th .sort-ar { font-style: normal; font-size: 10px; margin-left: 2px; color: var(--primary); display: inline-block; }

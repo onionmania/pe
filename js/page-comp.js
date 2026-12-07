@@ -256,7 +256,7 @@
 
   /* ---------- 대회 한 개 ---------- */
   function CompView({ c, S, students, onGone }) {
-    const [m, setM] = useState(null); const [pm, setPm] = useState(null); const [pmTab, setPmTab] = useState("all"); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [arr, setArr] = useState(false); const [selS, setSelS] = useState(null); const [overS, setOverS] = useState(null); const [flashS, setFlashS] = useState([]); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
+    const [rsort, setRsort] = useState(null); const [m, setM] = useState(null); const [pm, setPm] = useState(null); const [pmTab, setPmTab] = useState("all"); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [arr, setArr] = useState(false); const [selS, setSelS] = useState(null); const [overS, setOverS] = useState(null); const [flashS, setFlashS] = useState([]); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
     const upd = (fn) => S.updYear((y) => ({ ...y, comps: y.comps.map((x) => (x.id === c.id ? fn(x) : x)) }));
     const E = useMemo(() => new Map(c.entrants.map((e) => [e.id, e])), [c.entrants]);
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
@@ -292,7 +292,11 @@
     };
     const open = (x) => { if (x.a && x.b && !x.bye) setM(x); };
     const champ = !isL && br.final.w ? nm(br.final.w) : null;
-    const rows = isL ? standings(c) : null;
+    const rows0 = isL ? standings(c) : null;
+    const RV = { rank: (r) => r.rank, name: (r) => nm(r.id), p: (r) => r.p, w: (r) => r.w, d: (r) => r.d, l: (r) => r.l, f: (r) => r.f, a: (r) => r.a, diff: (r) => r.diff, pts: (r) => r.pts };
+    const rows = rows0 && rsort ? [...rows0].sort((x, y) => { const A = RV[rsort.key](x), B = RV[rsort.key](y); const v = typeof A === "string" ? A.localeCompare(B, "ko", { numeric: true }) : A - B; return v * rsort.dir; }) : rows0;
+    const toggleRs = (k) => setRsort((p) => (!p || p.key !== k ? { key: k, dir: 1 } : p.dir === 1 ? { key: k, dir: -1 } : null));
+    const RTh = (k, label, cls) => { const on = rsort && rsort.key === k; return h`<th key=${k} className=${cn(cls, "sortable", on && "sorted")} aria-sort=${on ? (rsort.dir === 1 ? "ascending" : "descending") : "none"} onClick=${() => toggleRs(k)}>${label}<i className="sort-ar">${on ? (rsort.dir === 1 ? "▲" : "▼") : ""}</i></th>`; };
     const showFA = c.scoring !== "wdl";
     const live = c.live || {};
     const mrow = (x, cvm) => { const lv = live[x.key] && !x.res; const ho = !x.res && (out[x.a] || out[x.b]);
@@ -366,7 +370,7 @@
       ${isL && c.unit !== "class" ? null : ENT}
       ${isL ? h`<div className="comp-cols">
         <section className="card"><div className="card-head tight"><div className="card-title">순위표</div></div>
-          <div className="paps-scroll"><table className="rank-t"><thead><tr><th>순위</th><th className="l">참가자</th><th>경기</th><th>승</th>${c.draw ? h`<th>무</th>` : null}<th>패</th>${showFA ? h`<th>득</th><th>실</th><th>차</th>` : null}<th>승점</th></tr></thead>
+          <div className="paps-scroll"><table className="rank-t"><thead><tr>${RTh("rank", "순위")}${RTh("name", "참가자", "l")}${RTh("p", "경기")}${RTh("w", "승")}${c.draw ? RTh("d", "무") : null}${RTh("l", "패")}${showFA ? h`<${React.Fragment}>${RTh("f", "득")}${RTh("a", "실")}${RTh("diff", "차")}<//>` : null}${RTh("pts", "승점")}</tr></thead>
             <tbody>${rows.map((r) => h`<tr key=${r.id} className=${cn(r.rank === 1 && r.p > 0 && "top")}><td className="num">${r.rank}</td><td className="l"><button type="button" className=${cn("rk-btn", out[r.id] && "out", big[r.id] && "big")} title="누르면 불참·빅매치를 정해요" onClick=${(e) => openMenu(e, r.id)}><b className="rk-nm">${nm(r.id)}</b>${big[r.id] ? h`<span className="fire">${I("flame")}</span>` : null}</button></td><td className="num">${r.p}</td><td className="num">${r.w}</td>${c.draw ? h`<td className="num">${r.d}</td>` : null}<td className="num">${r.l}</td>${showFA ? h`<td className="num">${r.f}</td><td className="num">${r.a}</td><td className="num">${r.diff > 0 ? "+" + r.diff : r.diff}</td>` : null}<td className="num pts">${r.pts}</td></tr>`)}</tbody></table></div>
           <p className="card-sub" style=${{ marginTop: 10 }}>승점이 같으면 ${c.scoring === "wdl" ? "승자승 → 승수" : tieOf(c).map((k) => TIE_NAME[k]).join(" → ")} 순이에요.<br />이름을 누르면 오늘 <b>불참</b>이나 <b>빅매치</b>를 정할 수 있어요.</p></section>
         <section className="card"><div className="card-head tight"><div className="card-title">경기 일정</div>
