@@ -185,7 +185,7 @@
   function Evaluation() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const ev = norm(yd.evals);
     const N = Math.min(4, Math.max(1, S.state.prefs.evalCols || 1));
-    const [sel, setSel] = PE.useSaved("evalSel", null); const [open, setOpen] = useState(false);
+    const [sel, setSel] = PE.useSaved("evalSel", null); const [open, setOpen] = useState(false); const [dl, setDl] = useState(null);
     const keys = classes.map((c) => c.key);
     const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
     const pick = (k) => setSel(shown.includes(k) ? shown.filter((x) => x !== k) : [...shown, k]);
@@ -194,15 +194,31 @@
     const setFlag = (iid, key, v) => upd((e) => ({ ...e, items: e.items.map((x) => (x.id === iid ? { ...x, flag: { ...(x.flag || {}), [key]: v } } : x)) }));
     const setConv = (iid, key, cv) => upd((e) => ({ ...e, items: e.items.map((x) => (x.id === iid ? { ...x, conv: { ...(x.conv || {}), [key]: cv } } : x)) }));
     const setVal = (sid, iid, v) => upd((e) => ({ ...e, data: { ...e.data, [sid]: { ...(e.data[sid] || {}), [iid]: v } } }));
+    const doDownload = async (ks) => {
+      const sheets = [];
+      for (const c of classes.filter((q) => ks.includes(q.key))) {
+        const its = ev.items.filter((it) => !it.hidden && (!(it.grades || []).length || it.grades.includes(c.grade)));
+        const list = yd.students.filter((x) => x.grade === c.grade && x.klass === c.klass).sort((a, b) => a.number - b.number);
+        const head = ["학년", "반", "번호", "이름", "성별", ...its.map((it) => it.name)];
+        const rows = [head, ...list.map((x) => [c.grade, c.klass, x.number, x.name, x.gender === "M" ? "남" : x.gender === "F" ? "여" : "", ...its.map((it) => { const v = (ev.data[x.id] || {})[it.id]; if (v == null || v === "") return ""; if (it.kind === "score") { const n = Number(v); return Number.isFinite(n) ? n : v; } return it.kind === "level" ? LEGACY[v] || v : v; })])];
+        sheets.push({ name: c.key, widths: [8, 8, 8, 14, 8, ...its.map(() => 16)], rows });
+      }
+      if (!sheets.length) return; await PE.download(ks.length === 1 ? `평가_${ks[0]}.xlsx` : "평가_기록.xlsx", PE.writeXlsx(sheets)); setDl(null);
+    };
     const grades = [...new Set(classes.map((c) => c.grade))].sort();
     return h`<div className="page">
       <div className="roster-bar">
         <div className="roster-tabs">${classes.map((c) => h`<button key=${c.key} type="button" className="cc roster-tab" aria-pressed=${shown.includes(c.key)} style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} onClick=${() => pick(c.key)}>${c.key}</button>`)}</div>
         <span className="grow"></span>
         <div className="bar-btns"><${PE.Cycle} label="한 화면에 보는 반 수" value=${N} onChange=${(n) => S.setPref("evalCols", n)} options=${COLS} />
-          <${PE.Button} size="sm" onClick=${() => setOpen(true)}>${I("settings")} 항목 관리<//></div></div>
+          <${PE.Button} size="sm" onClick=${() => setOpen(true)}>${I("settings")} 항목 관리<//>
+          <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setDl(shown.length ? shown : keys.slice(0, 1))}>${I("download")} 다운로드<//></div></div>
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : null}
       <div className="roster-grid" style=${{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))` }}>${classes.filter((c) => shown.includes(c.key)).map((c) => h`<${ClassPanel} key=${c.key} cls=${c} students=${yd.students} items=${ev.items} data=${ev.data} setVal=${setVal} setConv=${setConv} setLock=${setLock} setFlag=${setFlag} nostep=${S.state.prefs.evalStep === false} multi=${N > 1} />`)}</div>
+      <${PE.Dialog} open=${!!dl} onClose=${() => setDl(null)} mid><h2>평가 기록 다운로드</h2>
+        <div className="tpl-pick"><span className="card-sub">내려받을 반을 골라 주세요. 반마다 시트가 따로 만들어져요.</span>
+          <div className="cc-row">${classes.map((c) => h`<button key=${c.key} type="button" className="cc" style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} aria-pressed=${!!dl && dl.includes(c.key)} onClick=${() => setDl(dl.includes(c.key) ? dl.filter((x) => x !== c.key) : [...dl, c.key])}>${c.key}</button>`)}</div></div>
+        <div className="dialog-foot"><div></div><div><${PE.Button} onClick=${() => setDl(null)}>취소<//><${PE.Button} variant="primary" disabled=${!dl || !dl.length} onClick=${() => doDownload(dl)}>${I("download")} ${dl ? dl.length : 0}개 반 내려받기<//></div></div><//>
       <${ItemsDialog} open=${open} onClose=${() => setOpen(false)} ev=${ev} grades=${grades} upd=${upd} />
     </div>`;
   }

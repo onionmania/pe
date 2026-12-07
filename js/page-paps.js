@@ -178,7 +178,7 @@
 
   function Paps() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const sem = S.state.prefs.sem || (PE.currentSem(yd, PE.today()) === 2 ? 2 : 1); const P = yd.paps.s[sem]; const items = P.items; const rec = P.rec; const showScore = !!S.state.prefs.papsScore;
-    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null);
+    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null); const [dl, setDl] = useState(null);
     const keys = classes.map((c) => c.key);
     const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
     const pick = (k) => { if (shown.includes(k)) return setSel(shown.filter((x) => x !== k)); setSel([...shown, k]); };
@@ -203,14 +203,15 @@
       const m = new Map(all.map((q) => { const r = rec[q.x.id] || {}; return [q.x.id, sortVal(q.x, evaluate(q.x, r, items), r)]; }));
       return all.map((q, i) => [q, i]).sort((a, b) => { const va = m.get(a[0].x.id), vb = m.get(b[0].x.id); if (va == null && vb == null) return a[1] - b[1]; if (va == null) return 1; if (vb == null) return -1; return (va - vb) * sort.dir || a[1] - b[1]; }).map((q) => ({ ...q[0], first: false })); };
 
-    const doTemplate = async (ks) => {
+    const doTemplate = async (ks, fname) => {
       const head = ["학년", "반", "번호", "이름", ...fcols.map((c) => fieldLabel(c.f)), "신장", "체중"];
       const out = [head];
       for (const c of classes.filter((q) => ks.includes(q.key))) for (const x of yd.students.filter((s) => s.grade === c.grade && s.klass === c.klass).sort((a, b) => a.number - b.number)) {
         const r = rec[x.id] || {}; out.push([c.grade, c.klass, x.number, x.name, ...fcols.map((q) => (r[q.f.k] == null ? "" : r[q.f.k])), r.height == null ? "" : r.height, r.weight == null ? "" : r.weight]);
       }
-      await PE.download("PAPS_양식.xlsx", PE.writeXlsx([{ name: "PAPS", widths: [8, 8, 8, 14, ...head.slice(4).map(() => 18)], rows: out }]));
+      await PE.download(fname || "PAPS_양식.xlsx", PE.writeXlsx([{ name: "PAPS", widths: [8, 8, 8, 14, ...head.slice(4).map(() => 18)], rows: out }]));
     };
+    const doDownload = async (ks) => { await doTemplate(ks, `PAPS_${sem}학기_기록.xlsx`); setDl(null); };
 
     return h`<div className="page">
       <div className="roster-bar">
@@ -219,7 +220,8 @@
         <div className="bar-btns paps-btns"><${PE.Button} size="sm" onClick=${() => setSetOpen(true)}>${I("settings")} 종목 설정<//>
         <${PE.Button} size="sm" aria-pressed=${showScore} className=${showScore ? "toggled" : ""} onClick=${() => S.setPref("papsScore", !showScore)}>${I("eye")} 점수 보기<//>
         <${PE.Button} size="sm" onClick=${() => setStdOpen(true)}>${I("clipboard")} 기준표<//>
-        <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setImp(true)}>${I("upload")} 업로드<//></div></div>
+        <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setImp(true)}>${I("upload")} 업로드<//>
+        <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setDl(shown.length ? shown : keys.slice(0, 1))}>${I("download")} 다운로드<//></div></div>
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : null}
       ${rows.length === 0 ? null : h`<section className="card paps-card"><div className="paps-scroll"><table className="paps">
         <thead><tr><th rowSpan="2" className="c-cls">반</th><th rowSpan="2" className="c-no">번호</th><th rowSpan="2" className="c-nm">이름</th><th rowSpan="2" className="c-gd">성별</th>
@@ -243,6 +245,10 @@
             ${showScore ? h`<td className="c-tot num">${ev.total != null ? h`<b>${ev.total}점</b><i className=${cn("pg", "t" + ev.grade)}>${ev.grade}등급</i>` : ev.noSex ? h`<em title="명렬표에서 성별을 먼저 정해 주세요">성별 필요</em>` : h`<em>–</em>`}</td>` : null}</tr>`; })}</tbody></table></div></section>`}
       <${ItemsDialog} open=${setOpen} onClose=${() => setSetOpen(false)} items=${items} S=${S} sem=${sem} />
       <${StandardDialog} open=${stdOpen} onClose=${() => setStdOpen(false)} items=${items} classes=${classes} />
+      <${PE.Dialog} open=${!!dl} onClose=${() => setDl(null)} mid><h2>기록 다운로드 <span className="card-sub">${sem}학기</span></h2>
+        <div className="tpl-pick"><span className="card-sub">내려받을 반을 골라 주세요. 입력한 기록이 엑셀로 저장돼요.</span>
+          <div className="cc-row">${classes.map((c) => h`<button key=${c.key} type="button" className="cc" style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} aria-pressed=${!!dl && dl.includes(c.key)} onClick=${() => setDl(dl.includes(c.key) ? dl.filter((x) => x !== c.key) : [...dl, c.key])}>${c.key}</button>`)}</div></div>
+        <div className="dialog-foot"><div></div><div><${PE.Button} onClick=${() => setDl(null)}>취소<//><${PE.Button} variant="primary" disabled=${!dl || !dl.length} onClick=${() => doDownload(dl)}>${I("download")} ${dl ? dl.length : 0}개 반 내려받기<//></div></div><//>
       <${PapsImport} open=${imp} onClose=${() => setImp(false)} students=${yd.students} classes=${classes} preset=${shown.length ? shown : keys.slice(0, 1)} onTemplate=${doTemplate} onApply=${(by) => S.setPapsBulk(sem, by)} />
     </div>`;
   }
