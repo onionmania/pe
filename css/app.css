@@ -1621,3 +1621,21 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 /* 업데이트 29: 대회 순위표 열 정렬 */
 .rank-t th.sortable { cursor: pointer; user-select: none; white-space: nowrap; } .rank-t th.sortable:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .rank-t th.sorted { color: var(--primary); } .rank-t th .sort-ar { font-style: normal; font-size: 10px; margin-left: 2px; color: var(--primary); display: inline-block; }
+
+/* ===== 업데이트 31: 4단계 변환 창 ===== */
+.cv-top .seg button, .cv-opts .seg button { min-width: 92px; justify-content: center; }
+@media (max-width: 420px) { .cv-top .seg button, .cv-opts .seg button { min-width: 80px; padding: 0 8px; } }
+.cv-body .cv-th, .cv-body .cv-rgs .cv-rg:not(.rg) { display: grid; grid-template-columns: 76px 76px minmax(0, 1fr) 64px; column-gap: 10px; align-items: center; padding-bottom: 0; }
+.cv-th { padding-bottom: 2px; } .cv-th span { text-align: center; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+.cv-body .cv-rgs .cv-rg:not(.rg) .ev-lv.static { width: 76px; }
+.cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec { width: 76px; justify-content: space-between; }
+.cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec button { width: 22px; }
+.cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec .step-in { flex: 1; width: auto; min-width: 0; padding: 0; }
+.cv-body .cv-rgs .cv-rg:not(.rg) .cv-r { margin: 0; min-width: 0; text-align: center; }
+.cv-body .cv-rgs .cv-rg:not(.rg) .cv-n { margin: 0; min-width: 0; width: 100%; padding: 5px 0; }
+button.cv-n { font-family: inherit; cursor: pointer; } button.cv-n:hover:not([disabled]) { filter: brightness(.96); } button.cv-n[disabled] { cursor: default; }
+@media (max-width: 420px) {
+  .cv-body .cv-th, .cv-body .cv-rgs .cv-rg:not(.rg) { grid-template-columns: 66px 68px minmax(0, 1fr) 52px; column-gap: 6px; }
+  .cv-body .cv-rgs .cv-rg:not(.rg) .ev-lv.static { width: 66px; } .cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec { width: 68px; } .cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec button { width: 20px; }
+}
+.cv-who { max-height: 55vh; overflow-y: auto; margin-top: 8px; } .cv-who table { width: 100%; }

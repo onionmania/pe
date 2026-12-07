@@ -91,7 +91,7 @@
       <button type="button" tabIndex="-1" aria-label="늘리기" disabled=${Number.isFinite(cur) && cur >= max} onClick=${() => bump(1)}>${I("plus")}</button></div>`;
   }
   function ConvDialog({ it, title, rows, conv, onApply, onOff, onClose }) {
-    const [mode, setMode] = useState(conv ? conv.mode || "ratio" : "ratio");
+    const [mode, setMode] = useState(conv ? conv.mode || "ratio" : "ratio"); const [who, setWho] = useState(null);
     const [dir, setDir] = useState(conv && conv.dir ? conv.dir : "high"); const fit10 = (a) => { const t = a.reduce((x, y) => x + y, 0); if (t <= 0 || Math.abs(t - 10) < 1e-9) return a; const b = a.map((x) => Math.round((x * 10) / t)); const d = 10 - b.reduce((x, y) => x + y, 0); const k = b.indexOf(Math.max(...b)); b[k] = Math.max(0, b[k] + d); return b; };
     const [rS, setRS] = useState(() => fit10(conv && conv.r ? (conv.ver === 2 ? conv.r : [...conv.r].reverse()) : PRESETS[1].r).map(String));
     const r = rS.map((t) => (String(t).trim() === "" ? 0 : Number(t)));
@@ -125,21 +125,25 @@
     const setRow = (i, k, v) => setRg(rg.map((x, j) => (j === i ? (k === 0 ? [v, x[1]] : [x[0], v]) : x)));
     return h`<${PE.Dialog} open=${true} onClose=${onClose} mid><h2>4단계 변환</h2><p className="sub">${title} · ${it.name} · 기록 ${total}명</p>
       <div className="cv-body">
-        <div className="sb-row cv-top"><span className="sb-lbl">방식</span><${PE.Seg} label="변환 방식" value=${mode} onChange=${setMode} options=${[{ value: "ratio", label: "비율로 나누기" }, { value: "range", label: "구간 직접 정하기" }]} /></div>
+        <div className="sb-row cv-top"><span className="sb-lbl">방식</span><${PE.Seg} label="변환 방식" value=${mode} onChange=${setMode} options=${[{ value: "ratio", label: "비율 분할" }, { value: "range", label: "구간 설정" }]} /></div>
         ${mode === "ratio" ? h`<div className="cv-opts">
           <div className="sb-row"><span className="sb-lbl">좋은 기록</span><${PE.Seg} label="좋은 기록 방향" value=${dir} onChange=${setDir} options=${[{ value: "high", label: "높을수록" }, { value: "low", label: "낮을수록" }]} /></div>
           <div className="sb-row"><span className=${"sb-lbl cv-lblsum" + (rBad ? " bad" : "")}>비율<small>(${rd1(rSum)}/10)</small></span><div className="sb-chips">${PRESETS.map((q) => h`<button key=${q.t} type="button" className="cc" aria-pressed=${same(r, q.r)} onClick=${() => setRS(q.r.map(String))}>${q.t}</button>`)}</div></div></div>` : null}
-        <div className="cv-rgs">${[0, 1, 2, 3].map((i) => h`<div key=${i} className=${"cv-rg" + (mode === "range" ? " rg" : "")}>
+        <div className="cv-rgs">${mode === "ratio" ? h`<div className="cv-th"><span>등급</span><span>비율</span><span>기록 범위</span><span>인원</span></div>` : null}${[0, 1, 2, 3].map((i) => h`<div key=${i} className=${"cv-rg" + (mode === "range" ? " rg" : "")}>
           <span className=${"ev-lv static lv" + i}>${LV_FULL[i]}</span>
           ${mode === "ratio" ? h`<${DecStepper} label=${LV_FULL[i] + " 비율"} max=${10} bad=${rBad} value=${rS[i]} onChange=${(v) => setRS(rS.map((x, j) => (j === i ? v : x)))} />`
             : h`<${DecStepper} label=${LV_FULL[i] + " 시작"} bad=${bc[i][0]} value=${rg[i][0]} onChange=${(v) => setRow(i, 0, v)} /><span className="cv-til">~</span><${DecStepper} label=${LV_FULL[i] + " 끝"} bad=${bc[i][1]} value=${rg[i][1]} onChange=${(v) => setRow(i, 1, v)} />`}
           ${mode === "ratio" ? h`<span className="cv-r num" title="이 단계에 들어가는 기록">${bad || rBad ? "" : rng[i]}</span>` : null}
-          <span className=${"cv-n num lv" + i}>${bad || rBad ? "–" : cnt[i] + "명"}</span>
+          <button type="button" className=${"cv-n num lv" + i} disabled=${bad || rBad || !cnt[i]} aria-label=${LV_FULL[i] + " 명단 보기"} onClick=${() => setWho(i)}>${bad || rBad ? "–" : cnt[i] + "명"}</button>
           </div>`)}</div>
         <p className=${cn("cv-warn", !warn && tie && "note")} role=${warn ? "alert" : undefined}>${warn || (tie ? "같은 기록은 같은 단계로 묶여서 인원이 비율과 조금 다를 수 있어요" : "")}</p>
       </div>
       <div className="dialog-foot"><div>${conv && conv.on ? h`<${PE.Button} onClick=${onOff}>${I("swap")} 원래 점수로<//>` : null}</div>
-        <div><${PE.Button} onClick=${onClose}>취소<//><${PE.Button} variant="primary" disabled=${bad || rBad || holes.length > 0 || !total} onClick=${() => onApply({ ...cv, on: true })}>변환하기<//></div></div><//>`;
+        <div><${PE.Button} onClick=${onClose}>취소<//><${PE.Button} variant="primary" disabled=${bad || rBad || holes.length > 0 || !total} onClick=${() => onApply({ ...cv, on: true })}>변환하기<//></div></div>
+      <${PE.Dialog} open=${who != null} onClose=${() => setWho(null)} fit>${who != null ? h`<h2><span className=${"ev-lv static lv" + who} style=${{ display: "inline-grid", width: 84, marginRight: 8, verticalAlign: "middle" }}>${LV_FULL[who]}</span><span className="card-sub num">${cnt[who]}명</span></h2>
+        <div className="cv-who"><table className="ev-t"><thead><tr><th>번호</th><th className="l">이름</th><th>기록</th></tr></thead>
+          <tbody>${rows.filter((x) => lv.get(x.id) === who).sort((a, b) => (a.no || 0) - (b.no || 0)).map((x) => h`<tr key=${x.id}><td className="num">${x.no}</td><td className="l"><b>${x.name}</b></td><td className="num">${x.v}</td></tr>`)}</tbody></table></div>
+        <div className="dialog-foot"><div></div><div><${PE.Button} variant="primary" onClick=${() => setWho(null)}>닫기<//></div></div>` : null}<//><//>`;
   }
 
   /* 칸 표시: 점수·4단계 옆에서 눌러 재시험 표시 · 해제 (기록 값은 따로 두 번째 키 "항목id~"에 저장) */
@@ -178,7 +182,7 @@
       <div className="card-head tight"><div className="card-title"><span className="rp-dot"></span>${cls.grade}학년 ${cls.klass}반 <span className="card-sub num">${list.length}명${boys || girls ? ` · 남 ${boys} · 여 ${girls}` : ""}</span></div></div>
       ${!list.length ? h`<p className="card-sub">명렬표에 학생이 없어요.</p>` : !its.length ? h`<p className="card-sub">이 학년에 해당하는 평가 항목이 없어요. ‘항목 관리’에서 만들어 주세요.</p>` : h`<div className="paps-scroll"><table className=${"ev-t"}><thead><tr><th>번호</th><th className="l">이름</th><th>성별</th>${its.map((it) => h`<th key=${it.id}>${head(it)}</th>`)}</tr></thead>
         <tbody>${list.map((x, i) => h`<tr key=${x.id}><td className="num">${x.number}</td><td className="l"><b><${PE.Nm} name=${x.name} /></b></td><td><span className=${"g-pill " + x.gender}>${x.gender === "M" ? "남" : x.gender === "F" ? "여" : "–"}</span></td>${its.map((it) => h`<td key=${it.id} className=${"k-" + it.kind}>${cell(x, it, i)}</td>`)}</tr>`)}</tbody></table></div>`}
-      ${cvIt ? h`<${ConvDialog} it=${cvIt} title=${`${cls.grade}학년 ${cls.klass}반`} rows=${list.map((x) => ({ id: x.id, v: (data[x.id] || {})[cvIt.id] }))} conv=${convOf(cvIt)} onClose=${() => setCvId(null)}
+      ${cvIt ? h`<${ConvDialog} it=${cvIt} title=${`${cls.grade}학년 ${cls.klass}반`} rows=${list.map((x) => ({ id: x.id, v: (data[x.id] || {})[cvIt.id], no: x.number, name: x.name }))} conv=${convOf(cvIt)} onClose=${() => setCvId(null)}
         onApply=${(cv) => { setConv(cvIt.id, cls.key, cv); setCvId(null); }} onOff=${() => { setConv(cvIt.id, cls.key, { ...convOf(cvIt), on: false }); setCvId(null); }} />` : null}</section>`;
   }
 
