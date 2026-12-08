@@ -195,7 +195,7 @@
     { id: "glass", name: "글래스모피즘", desc: "색 배경 위에 비치는 유리 카드", dark: true },
     { id: "brutal", name: "네오브루탈리즘", desc: "굵은 테두리와 평평한 그림자", dark: true },
   ];
-  PE.ACCENTS = [["#3461f0", "파랑"], ["#4f46e5", "남색"], ["#8b5cf6", "보라"], ["#ec4899", "분홍"], ["#e11d48", "빨강"], ["#f97316", "주황"], ["#16a34a", "초록"], ["#0d9488", "청록"], ["#334155", "슬레이트"]];
+  PE.ACCENTS = [["#ef4444", "빨강"], ["#f97316", "주황"], ["#eab308", "노랑"], ["#22c55e", "초록"], ["#0ea5e9", "하늘"], ["#8b5cf6", "보라"]];
   const lum = (hex) => { const n = parseInt(hex.slice(1), 16); const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
   function applyAccent(hex) {
     const st = document.documentElement.style; const keys = ["--primary", "--primary-hover", "--primary-soft", "--primary-contrast", "--ring"];

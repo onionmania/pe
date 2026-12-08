@@ -284,7 +284,7 @@
     const br = useMemo(() => (isL ? null : bracket(c)), [c]);
     const vert = bmode === "vd" || bmode === "vu" || (bmode === "vb" && !!br && br.rounds.length >= 2);
     const list = isL ? arranged.map((x) => ({ ...x, key: x.id, res: c.res[x.id] })) : [...br.rounds.flat().filter((x) => !x.bye), ...(br.third ? [br.third] : [])];
-    const shown = pend ? list.filter((x) => !x.res) : list;
+    const shown = pend ? list.filter((x) => !x.res && !(x.a != null && out[x.a]) && !(x.b != null && out[x.b])) : list;
     const total = list.length, played = list.filter((x) => x.res).length, pct = total ? Math.round((played / total) * 100) : 0;
     const save = (res) => {
       upd((x) => applyRes(x, m, res));
