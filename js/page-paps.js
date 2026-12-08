@@ -178,7 +178,7 @@
 
   function Paps() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const sem = S.state.prefs.sem || (PE.currentSem(yd, PE.today()) === 2 ? 2 : 1); const P = yd.paps.s[sem]; const items = P.items; const rec = P.rec; const showScore = !!S.state.prefs.papsScore;
-    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null); const [dl, setDl] = useState(null);
+    const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null); const [dl, setDl] = useState(null); const lvRev = !!S.state.prefs.lvRev; React.useEffect(() => { const el = document.documentElement; if (lvRev) el.setAttribute("data-lvrev", "1"); else el.removeAttribute("data-lvrev"); return () => el.removeAttribute("data-lvrev"); }, [lvRev]);
     const keys = classes.map((c) => c.key);
     const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
     const pick = (k) => { if (shown.includes(k)) return setSel(shown.filter((x) => x !== k)); setSel([...shown, k]); };
@@ -219,6 +219,7 @@
         <span className="grow"></span>
         <div className="bar-btns paps-btns"><${PE.Button} size="sm" onClick=${() => setSetOpen(true)}>${I("settings")} 종목 설정<//>
         <${PE.Button} size="sm" aria-pressed=${showScore} className=${showScore ? "toggled" : ""} onClick=${() => S.setPref("papsScore", !showScore)}>${I("eye")} 점수 보기<//>
+        ${showScore ? h`<${PE.Button} size="sm" icon aria-pressed=${lvRev} className=${lvRev ? "toggled" : ""} title="등급 색 순서 뒤집기" aria-label="등급 색 순서 뒤집기" onClick=${() => S.setPref("lvRev", !lvRev)}>${I("swap")}<//>` : null}
         <${PE.Button} size="sm" onClick=${() => setStdOpen(true)}>${I("clipboard")} 기준표<//>
         <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setImp(true)}>${I("upload")} 업로드<//>
         <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setDl(shown.length ? shown : keys.slice(0, 1))}>${I("download")} 다운로드<//></div></div>

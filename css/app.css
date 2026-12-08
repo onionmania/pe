@@ -1644,3 +1644,15 @@ button.cv-n { font-family: inherit; cursor: pointer; } button.cv-n:hover:not([di
 .pg { --pc: var(--text-3); }
 .pg.g1, .pg.t1 { --pc: #ef4444; } .pg.g2, .pg.t2 { --pc: #f97316; } .pg.g3, .pg.t3 { --pc: #eab308; } .pg.g4, .pg.t4 { --pc: #22c55e; } .pg.g5, .pg.t5 { --pc: #3b82f6; }
 .pg.g1, .pg.t1, .pg.g2, .pg.t2, .pg.g3, .pg.t3, .pg.g4, .pg.t4, .pg.g5, .pg.t5 { background: color-mix(in srgb, var(--pc) 24%, var(--surface)); color: color-mix(in srgb, var(--pc) 62%, var(--text)); }
+
+/* ===== 업데이트 33: 단계 색 뒤집기 + PAPS 4단계 색 (초록·노랑·주황·빨강) ===== */
+/* PAPS 등급: 1등급=초록 2=노랑 3=주황 4·5=빨강 */
+.pg.g1, .pg.t1 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; } .pg.g2, .pg.t2 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } .pg.g3, .pg.t3 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; } .pg.g4, .pg.t4, .pg.g5, .pg.t5 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; }
+.pg.g1, .pg.t1, .pg.g2, .pg.t2, .pg.g3, .pg.t3, .pg.g4, .pg.t4, .pg.g5, .pg.t5 { border: 0; }
+/* 뒤집기: 평가 단계 */
+[data-lvrev] .ev-lv.lv0, [data-lvrev] .cv-n.lv0 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; } [data-lvrev] .ev-lv.lv1, [data-lvrev] .cv-n.lv1 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; }
+[data-lvrev] .ev-lv.lv2, [data-lvrev] .cv-n.lv2 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } [data-lvrev] .ev-lv.lv3, [data-lvrev] .cv-n.lv3 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; }
+/* 뒤집기: PAPS 등급 */
+[data-lvrev] .pg.g1, [data-lvrev] .pg.t1 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; } [data-lvrev] .pg.g2, [data-lvrev] .pg.t2 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; } [data-lvrev] .pg.g3, [data-lvrev] .pg.t3 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } [data-lvrev] .pg.g4, [data-lvrev] .pg.t4, [data-lvrev] .pg.g5, [data-lvrev] .pg.t5 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; }
+[data-lvrev] .pg.g1, [data-lvrev] .pg.t1, [data-lvrev] .pg.g2, [data-lvrev] .pg.t2, [data-lvrev] .pg.g3, [data-lvrev] .pg.t3, [data-lvrev] .pg.g4, [data-lvrev] .pg.t4, [data-lvrev] .pg.g5, [data-lvrev] .pg.t5 { border: 0; }
+.paps-btns .btn.icon-btn { flex: none; }
