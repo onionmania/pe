@@ -203,8 +203,9 @@
       for (const c of classes.filter((q) => ks.includes(q.key))) {
         const its = ev.items.filter((it) => !it.hidden && (!(it.grades || []).length || it.grades.includes(c.grade)));
         const list = yd.students.filter((x) => x.grade === c.grade && x.klass === c.klass).sort((a, b) => a.number - b.number);
+        const lvm = {}; its.forEach((it) => { const cv = it.kind === "score" && it.conv && it.conv[c.key]; if (cv && cv.on) lvm[it.id] = levelsFor(list.map((x) => ({ id: x.id, v: (ev.data[x.id] || {})[it.id] })), cv); });
         const head = ["학년", "반", "번호", "이름", "성별", ...its.map((it) => it.name)];
-        const rows = [head, ...list.map((x) => [c.grade, c.klass, x.number, x.name, x.gender === "M" ? "남" : x.gender === "F" ? "여" : "", ...its.map((it) => { const v = (ev.data[x.id] || {})[it.id]; if (v == null || v === "") return ""; if (it.kind === "score") { const n = Number(v); return Number.isFinite(n) ? n : v; } return it.kind === "level" ? LEGACY[v] || v : v; })])];
+        const rows = [head, ...list.map((x) => [c.grade, c.klass, x.number, x.name, x.gender === "M" ? "남" : x.gender === "F" ? "여" : "", ...its.map((it) => { const v = (ev.data[x.id] || {})[it.id]; if (v == null || v === "") return ""; if (lvm[it.id]) { const k = lvm[it.id].get(x.id); return k != null ? LV[k] : ""; } if (it.kind === "score") { const n = Number(v); return Number.isFinite(n) ? n : v; } return it.kind === "level" ? LEGACY[v] || v : v; })])];
         sheets.push({ name: c.key, widths: [8, 8, 8, 14, 8, ...its.map(() => 16)], rows });
       }
       if (!sheets.length) return; await PE.download(ks.length === 1 ? `평가_${ks[0]}.xlsx` : "평가_기록.xlsx", PE.writeXlsx(sheets)); setDl(null);

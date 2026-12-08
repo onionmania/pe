@@ -1639,3 +1639,8 @@ button.cv-n { font-family: inherit; cursor: pointer; } button.cv-n:hover:not([di
   .cv-body .cv-rgs .cv-rg:not(.rg) .ev-lv.static { width: 66px; } .cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec { width: 68px; } .cv-body .cv-rgs .cv-rg:not(.rg) .stepper.dec button { width: 20px; }
 }
 .cv-who { max-height: 55vh; overflow-y: auto; margin-top: 8px; } .cv-who table { width: 100%; }
+
+/* ===== 업데이트 32: PAPS 등급 색 (1등급=빨강 → 5등급=파랑) ===== */
+.pg { --pc: var(--text-3); }
+.pg.g1, .pg.t1 { --pc: #ef4444; } .pg.g2, .pg.t2 { --pc: #f97316; } .pg.g3, .pg.t3 { --pc: #eab308; } .pg.g4, .pg.t4 { --pc: #22c55e; } .pg.g5, .pg.t5 { --pc: #3b82f6; }
+.pg.g1, .pg.t1, .pg.g2, .pg.t2, .pg.g3, .pg.t3, .pg.g4, .pg.t4, .pg.g5, .pg.t5 { background: color-mix(in srgb, var(--pc) 24%, var(--surface)); color: color-mix(in srgb, var(--pc) 62%, var(--text)); }
