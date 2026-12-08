@@ -211,7 +211,7 @@
       }
       await PE.download(fname || "PAPS_양식.xlsx", PE.writeXlsx([{ name: "PAPS", widths: [8, 8, 8, 14, ...head.slice(4).map(() => 18)], rows: out }]));
     };
-    const doDownload = async (ks) => { await doTemplate(ks, `PAPS_${sem}학기_기록.xlsx`); setDl(null); };
+    const doDownload = async (ks) => { await doTemplate(ks, `PAPS_${sem}학기_${classes.filter((q) => ks.includes(q.key)).map((q) => q.key).join("_")}.xlsx`); setDl(null); };
 
     return h`<div className="page">
       <div className="roster-bar">

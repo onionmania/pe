@@ -209,7 +209,7 @@
         const rows = [head, ...list.map((x) => [c.grade, c.klass, x.number, x.name, x.gender === "M" ? "남" : x.gender === "F" ? "여" : "", ...its.map((it) => { const v = (ev.data[x.id] || {})[it.id]; if (v == null || v === "") return ""; if (lvm[it.id]) { const k = lvm[it.id].get(x.id); return k != null ? LV[k] : ""; } if (it.kind === "score") { const n = Number(v); return Number.isFinite(n) ? n : v; } return it.kind === "level" ? LEGACY[v] || v : v; })])];
         sheets.push({ name: c.key, widths: [8, 8, 8, 14, 8, ...its.map(() => 16)], rows });
       }
-      if (!sheets.length) return; await PE.download(ks.length === 1 ? `평가_${ks[0]}.xlsx` : "평가_기록.xlsx", PE.writeXlsx(sheets)); setDl(null);
+      if (!sheets.length) return; await PE.download(`평가_${classes.filter((q) => ks.includes(q.key)).map((q) => q.key).join("_")}.xlsx`, PE.writeXlsx(sheets)); setDl(null);
     };
     const grades = [...new Set(classes.map((c) => c.grade))].sort();
     return h`<div className="page">
