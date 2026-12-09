@@ -508,7 +508,7 @@ return h`<${PE.Dialog} open=${true} onClose=${onClose} wide full>
         ${reach ? h`<p className="sb-reach">목표 ${c.target}점에 닿았어요</p>` : null}
         ${sets && log.length ? h`<div className="sb-log num">${log.map((q, i) => h`<span key=${i}>${i + 1}세트 ${q.a} : ${q.b}</span>`)}</div>` : null}
         <div className="sb-taps">${tapCol("a", a)}${tapCol("b", b)}</div></div>` : null}
-      <div className="dialog-foot"><div>${step === 3 ? h`<${PE.Button} disabled=${!ev.length} onClick=${() => setEv(ev.slice(0, -1))}>${I("swap")} 되돌리기<//>` : null}</div>
+      <div className="dialog-foot"><div>${step === 3 ? h`<${PE.Button} disabled=${!ev.length} aria-label="되돌리기" onClick=${() => setEv(ev.slice(0, -1))}>${I("undo")}<span className="bt"> 되돌리기</span><//>` : null}</div>
         <div>${step === 3 && sets ? h`<${PE.Button} disabled=${!ev.length} onClick=${endSet}>세트 끝<//>` : null}
           ${step > 0 ? h`<${PE.Button} onClick=${() => setStep(step - 1)}>이전<//>` : null}
           ${step === 1 ? h`<${PE.Button} variant="primary" disabled=${!(a && b)} onClick=${toServe}>다음<//>` : null}

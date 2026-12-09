@@ -20,7 +20,7 @@
     const [paint, setPaint] = useState(null);            // null | 학급키 | "erase"
     const [cell, setCell] = useState(null);              // {day, period} 기초 시간표 칸 선택
     const [dayEdit, setDayEdit] = useState(null);        // 날짜 문자열
-    const [jSel, setJSel] = useState([]); const [jPs, setJPs] = useState([]); const [jGs, setJGs] = useState([]); /* jGs: 이미 정해 둔 합반들(최대 3) */ /* 합반 만들기: 고른 반 · 고른 교시 */
+    const [jSel, setJSel] = useState([]); const [jPs, setJPs] = useState([]); const [pickP, setPickP] = useState(null); useEffect(() => { setPickP(null); }, [dayEdit]); const [jGs, setJGs] = useState([]); /* jGs: 이미 정해 둔 합반들(최대 3) */ /* 합반 만들기: 고른 반 · 고른 교시 */
     useEffect(() => { const gs = dayEdit ? PE.jointGroups(yd, dayEdit).filter((g) => g.ks.length >= 2 && g.ps.length).map((g) => ({ ks: g.ks, ps: g.ps })).slice(0, 3) : []; setJGs(gs); setJSel([]); setJPs([]); }, [dayEdit]);
     const [applyOpen, setApplyOpen] = useState(false);
     const [clearOpen, setClearOpen] = useState(false);
@@ -89,7 +89,7 @@
           ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${(() => { const out = []; let i = 0;
             while (i < periods.length) { const p = periods[i], g = jOn[p];
               if (g != null) { let j = i; while (j + 1 < periods.length && jOn[periods[j + 1]] === g) j++; const n = j - i + 1; const lbl = jLabel(jg[g]); const gl = "ABC"[g];
-                out.push(h`<span key=${"g" + p} className=${"jbox g" + gl} style=${{ "--n": n }} title=${lbl + " 합반 " + periods[i] + "~" + periods[j] + "교시"}><b>${lbl}</b></span>`); i = j + 1; continue; }
+                out.push(h`<span key=${"g" + p} className=${"jbox g" + gl} style=${{ "--n": n }} title=${lbl + " 합반 " + periods[i] + "~" + periods[j] + "교시"}><b>${lbl}</b>${Array.from({ length: n - 1 }, (_, q) => h`<i key=${q} className="jd" style=${{ "--at": ((q + 1) * 100) / n + "%" }}></i>`)}</span>`); i = j + 1; continue; }
               out.push(map[p] ? h`<span key=${p} className=${cn("slot-w", inG[map[p]] && !inG[map[p]].has(p) && "jx")}><${PE.ClassTag} k=${map[p]} className="mini" /></span>` : h`<span key=${p} className="slot-empty num">${p}교시</span>`); i++; }
             return out; })()}</span>` : null}</button>`);
       });
@@ -177,11 +177,11 @@
         <${PE.Button} size="sm" variant="danger" className="pop-del" onClick=${() => { setCellKey(cell.day, cell.period, null); setCell(null); }}>${I("trash")} 삭제<//>` : null}<//>
 
       <${PE.Dialog} open=${!!dayEdit} onClose=${closeDay} fit>${dayEdit ? h`<h2>${PE.fmt(dayEdit, { dow: true })} 수업</h2>
-        <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>학급</span><span>학급 선택</span></div>${periods.map((p) => h`<div className="day-row" key=${p}><span className="num">${p}교시</span><span className=${cn("day-now", !dayMap[p] && "empty")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</span><div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => setDay(p, k)} /></div></div>`)}</div>
+        <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>학급 (눌러서 선택)</span></div>${periods.map((p) => h`<div className="day-item" key=${p}><div className="day-row"><span className="num">${p}교시</span><button type="button" aria-expanded=${pickP === p} className=${cn("day-now", !dayMap[p] && "empty", pickP === p && "open")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }} onClick=${() => setPickP(pickP === p ? null : p)}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</button></div>${pickP === p ? h`<div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => { setDay(p, k); setPickP(null); }} /></div>` : null}</div>`)}</div>
         ${dayCls.length < 2 ? null : h`<div className="joint"><div className="joint-h"><b>합반 수업</b></div>
           <div className="joint-cols">
             <div className="joint-step"><small>함께 할 반</small><div className="joint-row">${dayCls.map((k) => h`<button key=${k} type="button" className="cc" aria-pressed=${jSel.includes(k)} style=${{ "--tag": PE.GRADE_COLORS[PE.keyGrade(k)] }} onClick=${() => togJ(k)}>${k}</button>`)}</div></div>
-            <div className="joint-step"><small>합반 교시</small><div className="joint-row jp">${(() => { const out = []; let i = 0; const lbl = jSel.length ? jLabel(jSel) : "합반";
+            <div className="joint-step"><small>합반 교시</small><div className="joint-row jp" style=${{ "--np": periods.length }}>${(() => { const out = []; let i = 0; const lbl = jSel.length ? jLabel(jSel) : "합반";
               while (i < periods.length) { const p = periods[i];
                 if (occ[p] != null) { const gi = occ[p]; let j = i; while (j + 1 < periods.length && occ[periods[j + 1]] === gi) j++; const n = j - i + 1; const seg = periods.slice(i, j + 1);
                   out.push(h`<div key=${"d" + p} className=${"joint-merge done g" + "ABC"[gi]} style=${{ "--n": n }}><span className="jm-t"><small>${n > 1 ? p + "~" + periods[j] : p}교시</small><b className="num">${jLabel(jGs[gi].ks)}</b></span>${seg.map((q) => h`<button key=${q} type="button" aria-label=${q + "교시 빼기"} onClick=${() => dropJ(gi, q)}></button>`)}</div>`); i = j + 1; continue; }
