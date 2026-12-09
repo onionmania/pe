@@ -226,10 +226,10 @@
       ${rows.length === 0 ? null : h`<section className="card paps-card"><div className="paps-scroll"><table className="paps">
         <thead><tr><th rowSpan="2" className="c-cls">반</th><th rowSpan="2" className="c-no">번호</th><th rowSpan="2" className="c-nm">이름</th><th rowSpan="2" className="c-gd">성별</th>
           ${ELEMENTS.map((el) => { const it = items[el.key]; const n = FIELDS[it].length; return h`<th key=${el.key} colSpan=${showScore ? 2 : n} className="mc grp ghead"><b>${LABEL[it]}</b></th>`; })}
-          <${SortTh} k="height" rowSpan="2" className="mc grp" label="신장" sub="cm" /><${SortTh} k="weight" rowSpan="2" className="mc" label="체중" sub="kg" /><${SortTh} k="bmi" rowSpan="2" className="mc" label="비만" sub="BMI" />${showScore ? h`<${SortTh} k="total" rowSpan="2" className="mc c-tot" label="종합" sub="점수 · 등급" />` : null}</tr>
+          <${SortTh} k="height" rowSpan="2" className="mc grp" label="신장" sub="cm" /><${SortTh} k="weight" rowSpan="2" className="mc" label="체중" sub="kg" />${showScore ? h`<th colSpan="2" className="mc ghead"><b>비만</b></th>` : h`<${SortTh} k="bmi" rowSpan="2" className="mc" label="비만" sub="BMI" />`}${showScore ? h`<${SortTh} k="total" rowSpan="2" className="mc c-tot" label="종합" sub="점수 · 등급" />` : null}</tr>
         <tr>${cols.map((c, i) => c.kind === "res" ? h`<${SortTh} key=${"r" + i} k=${"res:" + c.el} className="mc sub grp" sub=${(c.multi ? "최고" : "기록") + " (" + c.unit + ")"} />`
           : c.kind === "sc" ? h`<${SortTh} key=${"s" + i} k=${"sc:" + c.el} className="mc sub" sub="점수" />`
-          : c.single ? h`<${SortTh} key=${c.f.k} k=${"f:" + c.f.k} className=${cn("mc sub", c.grp && "grp")} sub=${(c.f.sub ? c.f.sub + " " : "") + "(" + c.unit + ")"} />` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}</tr></thead>
+          : c.single ? h`<${SortTh} key=${c.f.k} k=${"f:" + c.f.k} className=${cn("mc sub", c.grp && "grp")} sub=${(c.f.sub ? c.f.sub + " " : "") + "(" + c.unit + ")"} />` : h`<th key=${c.f.k} className=${cn("mc sub", c.grp && "grp")}><small>${c.f.sub ? c.f.sub + " " : ""}(${c.unit})</small></th>`)}${showScore ? h`<${React.Fragment}><${SortTh} k="bmi" className="mc sub" sub="BMI" /><${SortTh} k="sc:bmi" className="mc sub" sub="점수" /><//>` : null}</tr></thead>
         <tbody>${flat().map(({ x, g, first }) => { const r = rec[x.id] || {}; const ev = evaluate(x, r, items);
           return h`<tr key=${x.id} className=${cn(first && "cls-first")} style=${{ "--tag": PE.GRADE_COLORS[g.c.grade] }}>
             <td className="c-cls"><${PE.ClassTag} k=${g.c.key} /></td>
@@ -241,7 +241,8 @@
               : h`<td key=${c.f.k} className=${cn(c.grp && "grp")}><${Cell} label=${`${x.name} ${fieldLabel(c.f)}`} col=${c.f.k} unit=${c.unit} value=${r[c.f.k]} miss=${r[c.f.k] == null && colHas[c.f.k]} onCommit=${set(x.id, c.f.k)} /></td>`)}
             <td className="grp">${showScore ? (r.height != null ? h`<span className="num">${r.height}</span>` : h`<em>–</em>`) : h`<${Cell} label=${x.name + " 신장"} col="height" unit="cm" value=${r.height} miss=${r.height == null && colHas.height} onCommit=${set(x.id, "height")} />`}</td>
             <td>${showScore ? (r.weight != null ? h`<span className="num">${r.weight}</span>` : h`<em>–</em>`) : h`<${Cell} label=${x.name + " 체중"} col="weight" unit="kg" value=${r.weight} miss=${r.weight == null && colHas.weight} onCommit=${set(x.id, "weight")} />`}</td>
-            <td className="c-bmi num">${ev.bmi != null ? h`<b>${ev.bmi}</b><small>${ev.bmiClass || ""}</small>${showScore ? h`<${Pt} r=${ev.parts.bmi} />` : null}` : h`<em>–</em>`}</td>
+            <td className="c-bmi num">${ev.bmi != null ? h`<b>${ev.bmi}</b><small>${ev.bmiClass || ""}</small>` : h`<em>–</em>`}</td>
+            ${showScore ? h`<td className="c-sc"><${Pt} r=${ev.parts.bmi} /></td>` : null}
             ${showScore ? h`<td className="c-tot num">${ev.total != null ? h`<b>${ev.total}점</b><i className=${cn("pg", "t" + ev.grade)}>${ev.grade}등급</i>` : ev.noSex ? h`<em title="명렬표에서 성별을 먼저 정해 주세요">성별 필요</em>` : h`<em>–</em>`}</td>` : null}</tr>`; })}</tbody></table></div></section>`}
       <${ItemsDialog} open=${setOpen} onClose=${() => setSetOpen(false)} items=${items} S=${S} sem=${sem} />
       <${StandardDialog} open=${stdOpen} onClose=${() => setStdOpen(false)} items=${items} classes=${classes} />

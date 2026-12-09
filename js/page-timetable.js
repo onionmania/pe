@@ -28,7 +28,7 @@
     useEffect(() => { setMonth(null); }, [sem]);
     const [copyOpen, setCopyOpen] = useState(false);
     const [flash, setFlash] = useState(0);
-    const layout = S.state.prefs.scLayout, mode = S.state.prefs.scMode;
+    const layout = S.state.prefs.scLayout, mode = S.state.prefs.scMode; const [raw, setRaw] = useState(false); /* 원본 보기: 지난 날 어둡게 + 합반 묶음을 끄고 기본 모양으로 */
     const inSem = (x) => x.start && x.end && today >= x.start && today <= x.end;
     const todaySem = inSem(yd.sem1) ? 1 : inSem(yd.sem2) ? 2 : null;
     const goToday = () => { setSem(todaySem); setMonth(today.slice(0, 7)); setFlash((n) => n + 1); };
@@ -83,8 +83,8 @@
       scCells.push(h`<span key=${"wk" + wi} className="sc-wk num">${row.wk}<small>주</small></span>`);
       row.forEach((date, di) => {
         if (!date) { scCells.push(h`<div key=${wi + "-" + di} className="sc-cell blank"></div>`); return; }
-        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const gs = PE.jointGroups(yd, date).filter((g) => g.ks.length >= 2 && g.ps.length); const jOn = {}; const inG = {}; gs.forEach((g, gi) => g.ks.forEach((k) => { (inG[k] = inG[k] || new Set()); g.ps.forEach((q) => { jOn[q] = gi; inG[k].add(q); }); })); const jg = gs.map((g) => g.ks); const hasJ = gs.length > 0;
-        scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
+        const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const gs = raw ? [] : PE.jointGroups(yd, date).filter((g) => g.ks.length >= 2 && g.ps.length); const jOn = {}; const inG = {}; gs.forEach((g, gi) => g.ks.forEach((k) => { (inG[k] = inG[k] || new Set()); g.ps.forEach((q) => { jOn[q] = gi; inG[k].add(q); }); })); const jg = gs.map((g) => g.ks); const hasJ = gs.length > 0;
+        scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && !raw && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
           <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : null}</span>
           ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${(() => { const out = []; let i = 0;
             while (i < periods.length) { const p = periods[i], g = jOn[p];
@@ -166,6 +166,7 @@
             <span className="grow"></span><div className="mt-tools">
             <${PE.Cycle} label="달력 보기" value=${mode} onChange=${(v) => S.setPref("scMode", v)} options=${[{ value: "month", label: "월별", icon: "calendar" }, { value: "cont", label: "연속", icon: "calrange" }]} />
             <${PE.Cycle} label="수업 배열" value=${layout} onChange=${(v) => S.setPref("scLayout", v)} options=${[{ value: "col", label: "세로", icon: "rows" }, { value: "row", label: "가로", icon: "columns" }]} />
+            <${PE.Button} size="sm" className="raw-btn" variant=${raw ? "primary" : undefined} aria-pressed=${raw} disabled=${!hasRange} onClick=${() => setRaw(!raw)}>${I("eye")} 원본<//>
             <${PE.Button} size="sm" variant="danger" disabled=${!hasRange} title="이 학기 시간표를 모두 삭제해요" onClick=${() => setClearOpen(true)}>${I("trash")} 삭제<//>
             <${PE.Button} size="sm" variant="primary" disabled=${!hasRange || !hasWeekly} title="기초 시간표를 학기 전체 날짜에 채워 넣어요" onClick=${() => setApplyOpen(true)}>${I("wand")} 적용<//></div></div>
           <div className="sc-head"><span></span>${PE.DAYS.map((d) => h`<span key=${d}>${d}</span>`)}</div>
