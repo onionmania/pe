@@ -2,7 +2,7 @@
 (function () {
   const PE = window.PE, React = window.React, h = PE.h, I = PE.I;
   const { useState, useEffect } = React;
-  const NAV = [{ to: "dashboard", label: "대시보드", short: "홈", icon: "dashboard" }, { to: "settings", label: "기본 설정", short: "설정", icon: "settings" }, { to: "timetable", label: "시간표", icon: "clock" }, { to: "roster", label: "명렬표", icon: "users" }, { to: "paps", label: "PAPS", icon: "activity" }, { to: "eval", label: "평가", icon: "clipboard" }, { to: "club", label: "스포츠클럽", short: "클럽", icon: "flag" }, { to: "comp", label: "대회 운영", short: "대회", icon: "trophy" }];
+  const NAV = [{ to: "dashboard", label: "홈", icon: "home" }, { to: "settings", label: "기본 설정", short: "설정", icon: "settings" }, { to: "timetable", label: "시간표", icon: "clock" }, { to: "roster", label: "명렬표", icon: "users" }, { to: "paps", label: "PAPS", icon: "activity" }, { to: "eval", label: "평가", icon: "clipboard" }, { to: "club", label: "스포츠클럽", short: "클럽", icon: "flag" }, { to: "comp", label: "대회 운영", short: "대회", icon: "trophy" }];
   const route = () => { const r = (location.hash || "").replace("#", ""); return r === "admin" || NAV.some((n) => n.to === r) ? r : "dashboard"; };
   function useRoute() { const [r, setR] = useState(route); useEffect(() => { const f = () => setR(route()); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []); return r; }
 

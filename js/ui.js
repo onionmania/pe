@@ -4,6 +4,7 @@
   const { useEffect, useRef } = React;
 
   const ICONS = {
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     dashboard: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
     archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
     listcheck: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
@@ -195,7 +196,7 @@
     { id: "glass", name: "글래스모피즘", desc: "색 배경 위에 비치는 유리 카드", dark: true },
     { id: "brutal", name: "네오브루탈리즘", desc: "굵은 테두리와 평평한 그림자", dark: true },
   ];
-  PE.ACCENTS = [["#ef4444", "빨강"], ["#f97316", "주황"], ["#eab308", "노랑"], ["#22c55e", "초록"], ["#0ea5e9", "하늘"], ["#8b5cf6", "보라"]];
+  PE.ACCENTS = [["#ef4444", "빨강"], ["#f97316", "주황"], ["#eab308", "노랑"], ["#4ade80", "연두"], ["#15803d", "진초록"], ["#0ea5e9", "하늘"], ["#2563eb", "파랑"], ["#8b5cf6", "보라"]];
   const lum = (hex) => { const n = parseInt(hex.slice(1), 16); const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
   function applyAccent(hex) {
     const st = document.documentElement.style; const keys = ["--primary", "--primary-hover", "--primary-soft", "--primary-contrast", "--ring"];

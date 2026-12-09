@@ -20,8 +20,8 @@
     const [paint, setPaint] = useState(null);            // null | 학급키 | "erase"
     const [cell, setCell] = useState(null);              // {day, period} 기초 시간표 칸 선택
     const [dayEdit, setDayEdit] = useState(null);        // 날짜 문자열
-    const [jSel, setJSel] = useState([]); const [jPs, setJPs] = useState([]); /* 합반 만들기: 고른 반 · 고른 교시 */
-    useEffect(() => { const g = dayEdit ? PE.jointGroups(yd, dayEdit)[0] : null; setJSel(g ? g.ks : []); setJPs(g ? g.ps : []); }, [dayEdit]);
+    const [jSel, setJSel] = useState([]); const [jPs, setJPs] = useState([]); const [jGs, setJGs] = useState([]); /* jGs: 이미 정해 둔 합반들(최대 3) */ /* 합반 만들기: 고른 반 · 고른 교시 */
+    useEffect(() => { const gs = dayEdit ? PE.jointGroups(yd, dayEdit).filter((g) => g.ks.length >= 2 && g.ps.length).map((g) => ({ ks: g.ks, ps: g.ps })).slice(0, 3) : []; setJGs(gs); setJSel([]); setJPs([]); }, [dayEdit]);
     const [applyOpen, setApplyOpen] = useState(false);
     const [clearOpen, setClearOpen] = useState(false);
     const [month, setMonth] = useState(null);
@@ -107,13 +107,20 @@
     /* 완료·닫기: 고른 반(2개 이상)과 교시가 있으면 합반으로 저장해요 */
     /* 합반 교시: 눌러서 켜고 끄고, 누른 채 끌면 이어서 여러 교시를 한 번에 켜거나 꺼요 */
     const drag = useRef(null);
-    const startDrag = (e, p, on) => { if (e.button != null && e.button > 0) return; e.preventDefault(); drag.current = { on, from: p, base: jPs, moved: false }; setJPs(on ? (jPs.includes(p) ? jPs : [...jPs, p]) : jPs.filter((x) => x !== p));
+    const occ = {}; jGs.forEach((g, gi) => g.ps.forEach((q) => { occ[q] = gi; }));
+    const startDrag = (e, p, on) => { if (e.button != null && e.button > 0) return; if (occ[p] != null) return; e.preventDefault(); drag.current = { on, from: p, base: jPs, moved: false }; setJPs(on ? (jPs.includes(p) ? jPs : [...jPs, p]) : jPs.filter((x) => x !== p));
       const mv = (ev) => { const el = document.elementFromPoint(ev.clientX, ev.clientY); const b = el && el.closest && el.closest("[data-p]"); if (!b || !drag.current) return; const q = Number(b.dataset.p); const d = drag.current; d.moved = true;
-        const lo = Math.min(d.from, q), hi = Math.max(d.from, q); const range = periods.filter((x) => x >= lo && x <= hi);
+        const lo = Math.min(d.from, q), hi = Math.max(d.from, q); const range = periods.filter((x) => x >= lo && x <= hi && occ[x] == null);
         setJPs(d.on ? [...new Set([...d.base, ...range])] : d.base.filter((x) => !range.includes(x))); };
       const up = () => { drag.current = null; window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); };
-    const closeDay = () => { if (dayEdit) { const gs = PE.jointGroups(yd, dayEdit); const ks = dayCls.filter((k) => jSel.includes(k)); const cur = ks.length >= 2 && jPs.length ? [{ ks, ps: [...jPs].sort((a, b) => a - b) }] : []; const next = [...cur, ...gs.slice(1)];
+    const togJ = (k) => { const nx = jSel.includes(k) ? jSel.filter((x) => x !== k) : [...jSel, k];
+      /* 함께할 반을 풀면 지금까지 고른 교시는 그 합반으로 확정되고, 새 합반을 이어서 만들 수 있어요 */
+      if (jSel.length >= 2 && nx.length < 2 && jPs.length && jGs.length < 3) { setJGs([...jGs, { ks: dayCls.filter((x) => jSel.includes(x)), ps: [...jPs].sort((a, b) => a - b) }]); setJSel([]); setJPs([]); return; }
+      setJSel(nx); };
+    const dropJ = (gi, q) => setJGs(jGs.map((g, i) => (i === gi ? { ...g, ps: g.ps.filter((x) => x !== q) } : g)).filter((g) => g.ps.length));
+    const closeDay = () => { if (dayEdit) { const gs = PE.jointGroups(yd, dayEdit).map((g) => ({ ks: g.ks, ps: g.ps })); const ks = dayCls.filter((k) => jSel.includes(k)); const cur = ks.length >= 2 && jPs.length ? [{ ks, ps: [...jPs].sort((a, b) => a - b) }] : [];
+        const next = [...jGs.map((g) => ({ ks: g.ks.filter((k) => dayCls.includes(k)), ps: g.ps })).filter((g) => g.ks.length >= 2 && g.ps.length), ...cur].slice(0, 3);
         if (JSON.stringify(next) !== JSON.stringify(gs)) S.setJoint(dayEdit, next.length ? next : null); } setDayEdit(null); };
     const weeklyOf = (date) => (yd.weekly[sem] || {})[PE.dow(date)] || {};
 
@@ -173,15 +180,17 @@
         <div className="day-rows"><div className="day-row day-head"><span>교시</span><span>학급</span><span>학급 선택</span></div>${periods.map((p) => h`<div className="day-row" key=${p}><span className="num">${p}교시</span><span className=${cn("day-now", !dayMap[p] && "empty")} style=${{ "--tag": dayMap[p] ? PE.GRADE_COLORS[PE.keyGrade(dayMap[p])] : undefined }}>${dayMap[p] ? h`<b className="num">${dayMap[p]}</b>` : h`<em>–</em>`}</span><div className="day-pick"><${ClassChips} classes=${classes} size="sm" value=${dayMap[p]} onPick=${(k) => setDay(p, k)} /></div></div>`)}</div>
         ${dayCls.length < 2 ? null : h`<div className="joint"><div className="joint-h"><b>합반 수업</b></div>
           <div className="joint-cols">
-            <div className="joint-step"><small>함께 할 반</small><div className="joint-row">${dayCls.map((k) => h`<button key=${k} type="button" className="cc" aria-pressed=${jSel.includes(k)} style=${{ "--tag": PE.GRADE_COLORS[PE.keyGrade(k)] }} onClick=${() => setJSel(jSel.includes(k) ? jSel.filter((x) => x !== k) : [...jSel, k])}>${k}</button>`)}</div></div>
+            <div className="joint-step"><small>함께 할 반</small><div className="joint-row">${dayCls.map((k) => h`<button key=${k} type="button" className="cc" aria-pressed=${jSel.includes(k)} style=${{ "--tag": PE.GRADE_COLORS[PE.keyGrade(k)] }} onClick=${() => togJ(k)}>${k}</button>`)}</div></div>
             <div className="joint-step"><small>합반 교시</small><div className="joint-row jp">${(() => { const out = []; let i = 0; const lbl = jSel.length ? jLabel(jSel) : "합반";
               while (i < periods.length) { const p = periods[i];
+                if (occ[p] != null) { const gi = occ[p]; let j = i; while (j + 1 < periods.length && occ[periods[j + 1]] === gi) j++; const n = j - i + 1; const seg = periods.slice(i, j + 1);
+                  out.push(h`<div key=${"d" + p} className=${"joint-merge done g" + "ABC"[gi]} style=${{ "--n": n }}><span className="jm-t"><small>${n > 1 ? p + "~" + periods[j] : p}교시</small><b className="num">${jLabel(jGs[gi].ks)}</b></span>${seg.map((q) => h`<button key=${q} type="button" aria-label=${q + "교시 빼기"} onClick=${() => dropJ(gi, q)}></button>`)}</div>`); i = j + 1; continue; }
                 if (!jPs.includes(p)) { out.push(h`<button key=${p} type="button" className="joint-b" data-p=${p} aria-pressed=${false} onPointerDown=${(e) => startDrag(e, p, true)}><small>${p}교시</small><b className="num">${"\u00a0"}</b></button>`); i++; continue; }
-                let j = i; while (j + 1 < periods.length && jPs.includes(periods[j + 1])) j++; const n = j - i + 1; const seg = periods.slice(i, j + 1);
+                let j = i; while (j + 1 < periods.length && jPs.includes(periods[j + 1]) && occ[periods[j + 1]] == null) j++; const n = j - i + 1; const seg = periods.slice(i, j + 1);
                 out.push(h`<div key=${"m" + p} className="joint-merge" style=${{ "--n": n }}><span className="jm-t"><small>${n > 1 ? p + "~" + periods[j] : p}교시</small><b className="num">${lbl}</b></span>${seg.map((q) => h`<button key=${q} type="button" data-p=${q} aria-label=${q + "교시 빼기"} onPointerDown=${(e) => startDrag(e, q, false)}></button>`)}</div>`); i = j + 1; }
               return out; })()}</div></div>
           </div></div>`}
-        <div className="dialog-foot"><div><${PE.Button} onClick=${() => S.setScheduleDay(dayEdit, { ...weeklyOf(dayEdit) })}>기초 시간표로 채우기<//></div><div><${PE.Button} variant="danger" onClick=${() => { S.setScheduleDay(dayEdit, {}); S.setJoint(dayEdit, null); setJSel([]); setJPs([]); }}>삭제<//><${PE.Button} variant="primary" onClick=${closeDay}>완료<//></div></div>` : null}<//>
+        <div className="dialog-foot"><div><${PE.Button} onClick=${() => S.setScheduleDay(dayEdit, { ...weeklyOf(dayEdit) })}>기초 시간표로 채우기<//></div><div><${PE.Button} variant="danger" onClick=${() => { S.setScheduleDay(dayEdit, {}); S.setJoint(dayEdit, null); setJSel([]); setJPs([]); setJGs([]); }}>삭제<//><${PE.Button} variant="primary" onClick=${closeDay}>완료<//></div></div>` : null}<//>
 
       <${PE.Dialog} open=${applyOpen} onClose=${() => setApplyOpen(false)}><h2>기초 시간표를 ${sem}학기에 적용</h2>
         <p className="sub">수업일 ${applyCount}일에 요일별로 기초 시간표를 넣어요. 공휴일과 재량휴업일은 건너뛰어요.</p>

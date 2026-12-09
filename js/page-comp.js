@@ -256,7 +256,7 @@
 
   /* ---------- 대회 한 개 ---------- */
   function CompView({ c, S, students, onGone }) {
-    const [rsort, setRsort] = useState(null); const [m, setM] = useState(null); const [pm, setPm] = useState(null); const [pmTab, setPmTab] = useState("all"); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [arr, setArr] = useState(false); const [selS, setSelS] = useState(null); const [overS, setOverS] = useState(null); const [flashS, setFlashS] = useState([]); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
+    const lp = React.useRef({ t: null, fired: false, x: 0, y: 0 }); const [rsort, setRsort] = useState(null); const [m, setM] = useState(null); const [pm, setPm] = useState(null); const [pmTab, setPmTab] = useState("all"); const [hov, setHov] = useState(null); const [del, setDel] = useState(false); const [reset, setReset] = useState(false); const [oldV] = PE.useSaved("compVert", false); const [bmode, setBmode] = PE.useSaved("compMode", oldV ? "vd" : "hr"); const [cv, setCv] = PE.useSaved("compCv", false); const [pend, setPend] = PE.useSaved("compPend", false); const [menu, setMenu] = useState(null); const [arr, setArr] = useState(false); const [selS, setSelS] = useState(null); const [overS, setOverS] = useState(null); const [flashS, setFlashS] = useState([]); const [editOpen, setEditOpen] = useState(false); const [teamEd, setTeamEd] = useState(null);
     const upd = (fn) => S.updYear((y) => ({ ...y, comps: y.comps.map((x) => (x.id === c.id ? fn(x) : x)) }));
     const E = useMemo(() => new Map(c.entrants.map((e) => [e.id, e])), [c.entrants]);
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
@@ -323,10 +323,17 @@
     const editLine = (id, si, x) => h`<button type="button" draggable=${true} className=${cn("bm-l ed", !id && "tbd", selS === si && "sel", selS != null && selS !== si && "tgt", overS === si && selS != null && selS !== si && "over", flashS.includes(si) && "flash")} onClick=${() => (selS == null ? setSelS(si) : swapSlots(selS, si))}
       onDragStart=${(e) => { e.dataTransfer.setData("text/plain", String(si)); e.dataTransfer.effectAllowed = "move"; setSelS(si); }} onDragOver=${(e) => { e.preventDefault(); if (overS !== si) setOverS(si); }} onDragLeave=${() => setOverS(null)} onMouseEnter=${() => setOverS(si)} onMouseLeave=${() => setOverS(null)} onDrop=${(e) => { e.preventDefault(); swapSlots(Number(e.dataTransfer.getData("text/plain")), si); }} onDragEnd=${() => { setSelS(null); setOverS(null); }}>
       <span className="bm-n"><span>${id ? bn(id) : "부전승"}</span></span></button>`;
+    /* 경기 칸을 길게 누르거나(PC는 마우스 오른쪽 버튼) 하면 노랗게 표시, 다시 하면 해제 */
+    const mk = c.mk || {};
+    const toggleMk = (key) => upd((z) => { const n = { ...(z.mk || {}) }; if (n[key]) delete n[key]; else n[key] = 1; return { ...z, mk: n }; });
+    const lpFire = (x) => { const L = lp.current; if (L.fired || !(x.a && x.b && !x.bye)) return; L.fired = true; toggleMk(x.key); };
+    const lpStart = (e, x) => { const L = lp.current; L.fired = false; L.x = e.clientX; L.y = e.clientY; clearTimeout(L.t); L.t = setTimeout(() => lpFire(x), 500); };
+    const lpMove = (e) => { const L = lp.current; if (L.t && Math.hypot(e.clientX - L.x, e.clientY - L.y) > 10) { clearTimeout(L.t); L.t = null; } };
+    const lpEnd = () => { clearTimeout(lp.current.t); lp.current.t = null; };
     const bm = (x) => { if (arrOn() && x.r === 0) return h`<div key=${x.key} className="bm edit">${editLine(x.a, 2 * x.i, x)}${editLine(x.b, 2 * x.i + 1, x)}</div>`;
       const line = (id, w, s) => h`<div className=${cn("bm-l", w && "win", !id && "tbd", id && out[id] && "out", id && big[id] && "big")}><span className="bm-n"><span>${id ? bn(id) : x.bye ? "부전승" : "미정"}</span>${id && big[id] ? h`<i className="bm-fire">${I("flame")}</i>` : null}</span>${s != null ? h`<b className="num">${s}</b>` : null}</div>`;
       const r = x.res; const sv = (k) => (!r ? null : c.scoring === "wdl" ? (r.w === k ? "승" : "") : k === "a" ? r.sa : r.sb);
-      return h`<button key=${x.key} type="button" className=${cn("bm", x.bye && "bye", x.a && x.b && !x.bye && "play", r && "done")} onClick=${() => open(x)}>
+      return h`<button key=${x.key} type="button" className=${cn("bm", x.bye && "bye", x.a && x.b && !x.bye && "play", r && "done", mk[x.key] && "mk")} onClick=${() => { if (lp.current.fired) { lp.current.fired = false; return; } open(x); }} onPointerDown=${(e) => lpStart(e, x)} onPointerMove=${lpMove} onPointerUp=${lpEnd} onPointerLeave=${lpEnd} onPointerCancel=${lpEnd} onContextMenu=${(e) => { e.preventDefault(); lpFire(x); }}>
         ${x.no ? h`<small className="num">${x.rn ? (x.name === "결승" ? "결승" : `${x.name} ${x.rn}경기`) : `${x.no}경기`}${c.courts > 1 ? ` · ${x.court}경기장` : ""}</small>` : null}${line(x.a, r ? r.w === "a" : x.bye && !!x.a, sv("a"))}${line(x.b, r ? r.w === "b" : x.bye && !!x.b, sv("b"))}</button>`; };
     const entSorted = [...c.entrants].sort((a, b) => { const g = (e) => (e.sub ? e.sub.split("-").map(Number) : [0, 0]); const A = g(a), B = g(b); return A[0] - B[0] || A[1] - B[1] || String(a.name).localeCompare(String(b.name), "ko", { numeric: true }); });
     const ENT = h`<section className="card"><div className="card-head tight"><div className="card-title">참가자 <span className="card-sub num">${c.entrants.length}</span></div></div>
@@ -359,12 +366,12 @@
       <section className="card cdet">
         <div className="cd-top"><div className="cd-nm"><div className="card-title">${c.name}</div><span className="card-sub num">${played} / ${total}경기</span></div>
           <div className="club-meta"><span className="badge">${isL ? (c.legs === 2 ? "리그 · 두 번씩" : "리그") : "토너먼트"}</span><span className="badge">${SCORING.find((x) => x.value === c.scoring).label}${c.target ? ` · ${c.target}점` : c.scoring === "sets" ? ` · ${c.sets}세트` : ""}</span>${isL ? h`<span className="badge num">승점 ${c.pts.w}${c.draw ? "·" + c.pts.d : ""}·${c.pts.l}</span>` : null}<span className="badge num">경기장 ${c.courts}</span>
-            ${!isL ? (() => { const MS = [{ v: "vd", t: "세로 ↓", i: "columns" }, { v: "vu", t: "세로 ↑", i: "columns" }, { v: "vb", t: "세로 ↕", i: "columns" }, { v: "hr", t: "가로 →", i: "rows" }, { v: "hb", t: "가로 ↔", i: "rows" }]; const cur = MS.find((x) => x.v === bmode) || MS[2]; return h`<${PE.Button} size="sm" className="w-mode" onClick=${() => setBmode(MS[(MS.indexOf(cur) + 1) % MS.length].v)}>${I(cur.i)} ${cur.t}<//>`; })() : null}
+            <div className="cd-btns">${!isL ? (() => { const MS = [{ v: "vd", t: "세로 ↓", i: "columns" }, { v: "vu", t: "세로 ↑", i: "columns" }, { v: "vb", t: "세로 ↕", i: "columns" }, { v: "hr", t: "가로 →", i: "rows" }, { v: "hb", t: "가로 ↔", i: "rows" }]; const cur = MS.find((x) => x.v === bmode) || MS[2]; return h`<${PE.Button} size="sm" className="w-mode" onClick=${() => setBmode(MS[(MS.indexOf(cur) + 1) % MS.length].v)}>${I(cur.i)} ${cur.t}<//>`; })() : null}
             ${!isL && !played ? h`<${PE.Button} size="sm" className="w-arr" variant=${arr ? "primary" : undefined} onClick=${() => { setArr(!arr); setSelS(null); }}>${I("pencil")} ${arr ? "편집 완료" : "대진 편집"}<//>` : null}
             ${!played ? h`<${PE.Button} size="sm" onClick=${isL ? shuffle : shuffleT}>${I("shuffle")} 대진표 섞기<//>` : null}
             <${PE.Button} size="sm" disabled=${!played} onClick=${() => setReset(true)}>${I("eraser")} 초기화<//>
             <${PE.Button} size="sm" onClick=${() => setDel(true)}>${I("archive")} 보관하기<//>
-            <${PE.Button} size="sm" onClick=${() => setEditOpen(true)}>${I("settings")} 설정<//></div></div>
+            <${PE.Button} size="sm" onClick=${() => setEditOpen(true)}>${I("settings")} 설정<//></div></div></div>
         <div className="cd-prog"><${PE.Bar} pctText pct=${pct} runner=${S.state.prefs.runner !== false ? "kid" : false} label="대회 진행률" />${champ ? h`<span className="champ">${I("trophy")} 우승 ${champ}</span>` : null}</div></section>
 
       ${isL && c.unit !== "class" ? null : ENT}

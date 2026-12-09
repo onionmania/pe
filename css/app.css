@@ -971,7 +971,7 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
 .bracket.v .vhalf.dn .b-round .bm::after { bottom: -15px; top: auto; } .bracket.v .vhalf.up .b-round .bm::after { top: -15px; bottom: auto; }
 .vmid .b-ms { justify-content: center; } .champ-tag { justify-self: center; text-align: center; font-weight: 800; color: var(--success); font-size: var(--fs-sm); }
 .bracket.v .bm.play, .bm.play { border-color: var(--text); }
-.bm.play:hover, .hbox.play.hov { background: color-mix(in srgb, #facc15 28%, var(--surface)); }
+@media (hover: hover) { .bm.play:hover, .hbox.play.hov { background: color-mix(in srgb, #facc15 28%, var(--surface)); } }
 .hbox.play { border-color: var(--text); } .hbox.play.hov { border-color: #ca8a04; }
 .hbox.out { background: var(--surface); }
 .tt-h.now { color: var(--text); } .tt-h.now::after { content: ""; display: block; height: 3px; border-radius: 3px; background: var(--text); margin-top: 3px; }
@@ -1601,7 +1601,9 @@ form.field-row { grid-template-columns: minmax(0, 1fr) 40px; }
   .sc-head, .sc { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sc-head > span:first-child, .sc-wk { display: none; }
   .jbox b { display: none; }
-  .sc-slots .jbox, .sc-slots.row .jbox, .sc-slots.col .jbox { grid-row: auto; grid-column: auto; min-height: calc(8px + var(--n) * 6px); padding: 0; }
+  .sc.row .sc-slots.row .jbox { grid-column: span var(--n); grid-row: auto; min-height: 20px; padding: 0; }
+  .sc.col .sc-slots.col .jbox { grid-column: auto; grid-row: span var(--n); min-height: calc(var(--n) * 20px + (var(--n) - 1) * 3px); padding: 0; }
+  .slot-empty, .sc.row .slot-empty, .sc.col .slot-empty { font-size: 0; }
 }
 /* PAPS 버튼 한 줄 */
 @media (max-width: 600px) {
@@ -1649,10 +1651,25 @@ button.cv-n { font-family: inherit; cursor: pointer; } button.cv-n:hover:not([di
 /* PAPS 등급: 1등급=초록 2=노랑 3=주황 4·5=빨강 */
 .pg.g1, .pg.t1 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; } .pg.g2, .pg.t2 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } .pg.g3, .pg.t3 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; } .pg.g4, .pg.t4, .pg.g5, .pg.t5 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; }
 .pg.g1, .pg.t1, .pg.g2, .pg.t2, .pg.g3, .pg.t3, .pg.g4, .pg.t4, .pg.g5, .pg.t5 { border: 0; }
-/* 뒤집기: 평가 단계 */
-[data-lvrev] .ev-lv.lv0, [data-lvrev] .cv-n.lv0 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; } [data-lvrev] .ev-lv.lv1, [data-lvrev] .cv-n.lv1 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; }
-[data-lvrev] .ev-lv.lv2, [data-lvrev] .cv-n.lv2 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } [data-lvrev] .ev-lv.lv3, [data-lvrev] .cv-n.lv3 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; }
-/* 뒤집기: PAPS 등급 */
-[data-lvrev] .pg.g1, [data-lvrev] .pg.t1 { background: color-mix(in srgb, #ef4444 16%, var(--surface)); border-color: #ef4444; color: #b91c1c; } [data-lvrev] .pg.g2, [data-lvrev] .pg.t2 { background: color-mix(in srgb, #fb923c 24%, var(--surface)); border-color: #f97316; color: #c2410c; } [data-lvrev] .pg.g3, [data-lvrev] .pg.t3 { background: color-mix(in srgb, #facc15 28%, var(--surface)); border-color: #eab308; color: #854d0e; } [data-lvrev] .pg.g4, [data-lvrev] .pg.t4, [data-lvrev] .pg.g5, [data-lvrev] .pg.t5 { background: color-mix(in srgb, #22c55e 20%, var(--surface)); border-color: #22c55e; color: #15803d; }
-[data-lvrev] .pg.g1, [data-lvrev] .pg.t1, [data-lvrev] .pg.g2, [data-lvrev] .pg.t2, [data-lvrev] .pg.g3, [data-lvrev] .pg.t3, [data-lvrev] .pg.g4, [data-lvrev] .pg.t4, [data-lvrev] .pg.g5, [data-lvrev] .pg.t5 { border: 0; }
+
 .paps-btns .btn.icon-btn { flex: none; }
+
+/* ===== 업데이트 36: 합반 여러 개 ===== */
+.joint-merge.gB { border-color: #8b5cf6; background: color-mix(in srgb, #8b5cf6 12%, var(--surface)); } .joint-merge.gC { border-color: #14b8a6; background: color-mix(in srgb, #14b8a6 13%, var(--surface)); }
+
+/* 업데이트 36: 대진표 경기 칸 길게 눌러 노란 표시 */
+.bm { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bm.mk, .bm.mk.play:hover { background: color-mix(in srgb, #facc15 42%, var(--surface)); border-color: #eab308; box-shadow: 0 0 0 2px color-mix(in srgb, #facc15 55%, transparent); }
+
+/* 대회 상세 버튼: PC는 한 줄 그대로, 모바일은 3개씩 같은 크기로 */
+.cd-btns { display: contents; }
+@media (max-width: 700px) {
+  .cd-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; flex-basis: 100%; }
+  .cd-btns .btn { min-width: 0 !important; width: 100%; justify-content: center; padding: 0 4px; gap: 4px; font-size: 12.5px; white-space: nowrap; }
+  .cd-btns .btn svg { width: 14px; height: 14px; flex: none; }
+}
+
+/* 모바일: 페이지 폭을 화면에 고정 (버튼이 많아도 반 버튼 줄이 밀려나지 않게) */
+.page { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 420px) { .paps-btns .btn { font-size: 11.5px; padding: 0 2px; gap: 2px; } .paps-btns .btn svg { width: 13px; height: 13px; } }
+.paps-btns .btn { overflow: hidden; }

@@ -1,7 +1,7 @@
 /* 평가: 반을 골라 보고, 평가 항목을 만들어 학생별로 기록해요 */
 (function () {
   const PE = window.PE, React = window.React, h = PE.h, cn = PE.cn, I = PE.I;
-  const { useState, useMemo, useEffect } = React;
+  const { useState, useMemo } = React;
   const COLS = [{ value: 1, label: "1반 보기", icon: "grid" }, { value: 2, label: "2반 보기", icon: "grid" }, { value: 3, label: "3반 보기", icon: "grid" }, { value: 4, label: "4반 보기", icon: "grid" }];
   const KINDS = [{ value: "level", label: "4단계" }, { value: "score", label: "숫자" }, { value: "text", label: "메모" }];
   const LV = ["매우", "잘함", "보통", "노력"];
@@ -189,7 +189,6 @@
   function Evaluation() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const ev = norm(yd.evals);
     const N = Math.min(4, Math.max(1, S.state.prefs.evalCols || 1));
-    const lvRev = !!S.state.prefs.lvRev; useEffect(() => { const el = document.documentElement; if (lvRev) el.setAttribute("data-lvrev", "1"); else el.removeAttribute("data-lvrev"); return () => el.removeAttribute("data-lvrev"); }, [lvRev]);
     const [sel, setSel] = PE.useSaved("evalSel", null); const [open, setOpen] = useState(false); const [dl, setDl] = useState(null);
     const keys = classes.map((c) => c.key);
     const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
@@ -217,7 +216,6 @@
         <div className="roster-tabs">${classes.map((c) => h`<button key=${c.key} type="button" className="cc roster-tab" aria-pressed=${shown.includes(c.key)} style=${{ "--tag": PE.GRADE_COLORS[c.grade] }} onClick=${() => pick(c.key)}>${c.key}</button>`)}</div>
         <span className="grow"></span>
         <div className="bar-btns"><${PE.Cycle} label="한 화면에 보는 반 수" value=${N} onChange=${(n) => S.setPref("evalCols", n)} options=${COLS} />
-          <${PE.Button} size="sm" icon aria-pressed=${lvRev} className=${lvRev ? "toggled" : ""} title="단계 색 순서 뒤집기" aria-label="단계 색 순서 뒤집기" onClick=${() => S.setPref("lvRev", !lvRev)}>${I("swap")}<//>
           <${PE.Button} size="sm" onClick=${() => setOpen(true)}>${I("settings")} 항목 관리<//>
           <${PE.Button} size="sm" disabled=${!classes.length} onClick=${() => setDl(shown.length ? shown : keys.slice(0, 1))}>${I("download")} 다운로드<//></div></div>
       ${classes.length === 0 ? h`<section className="card"><p className="empty-note" style=${{ marginTop: 0 }}><a href="#settings" style=${{ color: "var(--primary)", fontWeight: 700 }}>기본 설정</a>에서 담당 학급을 먼저 골라 주세요.</p></section>` : null}
