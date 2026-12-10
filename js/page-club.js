@@ -81,9 +81,46 @@
   const md = (d) => { const [, m, dd] = d.split("-"); return `${Number(m)}.${Number(dd)}`; };
   const rate = (n, t) => (t ? Math.round((n / t) * 100) + "%" : "–");
 
+
+  /* 클럽 학생 정보: 학년·반·학생명·보호자 성함·보호자 번호를 적어 두는 표 */
+  const fmtPhone = (t) => { const d = String(t || "").replace(/\D/g, "").slice(0, 11); if (d.length <= 3) return d; if (d.length <= 7) return d.slice(0, 3) + "-" + d.slice(3); if (d.length <= 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6); return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7); };
+  const CCell = ({ value, onCommit, label, className, type, fmt, placeholder }) => {
+    const [v, setV] = useState(null);
+    const done = () => { if (v != null) { if (v !== String(value == null ? "" : value)) onCommit(v); setV(null); } };
+    return h`<input className=${cn("input gx", className)} type=${type || "text"} inputMode=${type === "tel" || type === "number" ? "numeric" : undefined} aria-label=${label} placeholder=${placeholder} value=${v == null ? (value == null ? "" : value) : v}
+      onFocus=${(e) => type === "number" && e.target.select()} onChange=${(e) => setV(fmt ? fmt(e.target.value) : e.target.value)} onBlur=${done} onKeyDown=${(e) => { if (e.key === "Enter") e.target.blur(); }} />`;
+  };
+  function ContactsDialog({ club, upd, students, onClose }) {
+    const rows = club.contacts || [];
+    const setRows = (fn) => upd((c) => ({ ...c, contacts: fn(c.contacts || []) }));
+    const set = (id, patch) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    const have = new Set(rows.map((x) => x.sid).filter(Boolean));
+    const missing = club.members.map((id) => students.find((s) => s.id === id)).filter((x) => x && !have.has(x.id)).sort((a, b) => a.grade - b.grade || a.klass - b.klass || a.number - b.number);
+    const load = () => setRows((r) => [...r, ...missing.map((x) => ({ id: PE.uid(), sid: x.id, grade: x.grade, klass: x.klass, name: x.name, guardian: "", phone: "" }))]);
+    const add = () => setRows((r) => [...r, { id: PE.uid(), sid: null, grade: "", klass: "", name: "", guardian: "", phone: "" }]);
+    const filled = rows.filter((x) => x.phone).length;
+    const down = async () => { const out = [["학년", "반", "학생명", "보호자 성함", "보호자 번호"], ...rows.map((x) => [x.grade === "" ? "" : Number(x.grade), x.klass === "" ? "" : Number(x.klass), x.name || "", x.guardian || "", x.phone || ""])];
+      await PE.download(`${club.name}_학생정보.xlsx`, PE.writeXlsx([{ name: "학생 정보", widths: [8, 8, 14, 16, 18], rows: out }])); };
+    return h`<${PE.Dialog} open=${true} onClose=${onClose} wide><h2>학생 정보 <span className="card-sub">${club.name}</span></h2>
+      <div className="gx-bar" style=${{ marginTop: 8 }}><span className="card-sub num">${rows.length}명 · 번호 입력 ${filled}명</span><span className="grow"></span>
+        <${PE.Button} size="sm" disabled=${!missing.length} onClick=${load}>${I("users")} 클럽 학생 불러오기${missing.length ? " (" + missing.length + ")" : ""}<//>
+        <${PE.Button} size="sm" disabled=${!rows.length} onClick=${down}>${I("download")} 엑셀<//>
+        <${PE.Button} size="sm" variant="primary" onClick=${add}>${I("plus")} 줄 추가<//></div>
+      ${!rows.length ? h`<p className="card-sub" style=${{ padding: "10px 2px" }}>‘클럽 학생 불러오기’를 누르면 클럽 학생이 학년·반·이름과 함께 들어와요. 보호자 정보만 채우면 돼요. 직접 줄을 추가해도 돼요.</p>` : h`<div className="paps-scroll gx-scroll"><table className="gx-t ct">
+        <thead><tr><th>학년</th><th>반</th><th>학생명</th><th>보호자 성함</th><th>보호자 번호</th><th></th></tr></thead>
+        <tbody>${rows.map((x) => h`<tr key=${x.id}>
+          <td><${CCell} label="학년" type="number" className="num gx-q" value=${x.grade} onCommit=${(v) => set(x.id, { grade: v === "" ? "" : Math.min(6, Math.max(1, Math.floor(Number(v)) || 1)) })} /></td>
+          <td><${CCell} label="반" type="number" className="num gx-q" value=${x.klass} onCommit=${(v) => set(x.id, { klass: v === "" ? "" : Math.min(30, Math.max(1, Math.floor(Number(v)) || 1)) })} /></td>
+          <td><${CCell} label="학생명" value=${x.name} onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
+          <td><${CCell} label="보호자 성함" value=${x.guardian} onCommit=${(v) => set(x.id, { guardian: v.trim() })} /></td>
+          <td><${CCell} label="보호자 번호" type="tel" className="num gx-ph" fmt=${fmtPhone} placeholder="010-0000-0000" value=${x.phone} onCommit=${(v) => set(x.id, { phone: v })} /></td>
+          <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setRows((r) => r.filter((y) => y.id !== x.id))}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
+      <div className="dialog-foot"><div></div><${PE.Button} variant="primary" onClick=${onClose}>완료<//></div><//>`;
+  }
+
   /* 선택한 클럽의 세부 내용: 같은 화면 아래에 펼쳐요 */
   function ClubDetail({ club, S, students, classes, onGone }) {
-    const [flip, setFlip] = PE.useSaved("clubFlip", false); const [edit, setEdit] = useState(false); const [del, setDel] = useState(false); const [ses, setSes] = useState(null);
+    const [flip, setFlip] = PE.useSaved("clubFlip", false); const [edit, setEdit] = useState(false); const [del, setDel] = useState(false); const [ses, setSes] = useState(null); const [ct, setCt] = useState(false);
     const upd = (fn) => S.updYear((y) => ({ ...y, clubs: y.clubs.map((c) => (c.id === club.id ? fn(c) : c)) }));
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
     const mem = club.members.map((id) => byId.get(id)).filter(Boolean).sort((a, b) => a.grade - b.grade || a.klass - b.klass || a.number - b.number);
@@ -102,7 +139,7 @@
     return h`<section className="card">
         <div className="card-head tight"><div className="cd-nm"><div className="card-title" style=${{ fontSize: "var(--fs-lg)" }}>${club.name}</div><span className="card-sub num">${done} / ${club.total}시간 · ${N}회 운영 · 남은 ${remain}회</span></div>
           <div className="club-meta">${club.time ? h`<span className="badge">${club.time}</span>` : null}${club.days.length ? h`<span className="badge">${club.days.join("·")}</span>` : null}<span className="badge num">${mem.length}명</span>
-            <${PE.Button} size="sm" onClick=${() => setEdit(true)}>${I("pencil")} 수정<//><${PE.Button} icon size="sm" variant="danger" aria-label="클럽 삭제" onClick=${() => setDel(true)}>${I("trash")}<//></div></div>
+            <${PE.Button} size="sm" onClick=${() => setCt(true)}>${I("users")} 학생 정보<//><${PE.Button} size="sm" onClick=${() => setEdit(true)}>${I("pencil")} 수정<//><${PE.Button} icon size="sm" variant="danger" aria-label="클럽 삭제" onClick=${() => setDel(true)}>${I("trash")}<//></div></div>
         <div className="cd-prog club"><${PE.Bar} pctText pct=${pct} runner=${PE.useStore().state.prefs.runner !== false ? "kid" : false} label="운영 진행률" /></div></section>
       <section className="card">
         <div className="card-head tight"><div className="card-title">출석부</div>
@@ -116,6 +153,7 @@
           <tbody><tr><td className="stick">출석</td><td></td>${mem.map((x) => h`<td key=${x.id} className="num att-n">${att(x.id)}/${N}</td>`)}</tr>
             <tr><td className="stick">출석률</td><td></td>${mem.map((x) => h`<td key=${x.id} className="num att-n">${rate(att(x.id), N)}</td>`)}</tr>
             ${sessions.map((s) => h`<tr key=${s.id}><td className="stick">${sHead(s)}</td><td className="num att-n">${here(s)}/${mem.length}</td>${mem.map((x) => h`<td key=${x.id}>${cell(s, x)}</td>`)}</tr>`)}</tbody></table>`}</div>`}</section>
+      ${ct ? h`<${ContactsDialog} club=${club} upd=${upd} students=${students} onClose=${() => setCt(false)} />` : null}
       ${edit ? h`<${ClubWizard} init=${club} students=${students} classes=${classes} onClose=${() => setEdit(false)} onSave=${(d) => { upd((c) => ({ ...c, ...d, sessions: c.sessions })); setEdit(false); }} />` : null}
       ${cur ? h`<${PE.Dialog} open=${true} onClose=${() => setSes(null)} narrow><h2>운영 기록</h2>
         <div className="stu-form" style=${{ marginTop: 12 }}>

@@ -72,7 +72,7 @@
     return {
       sem1: { start: `${year}-03-02`, end: "" }, sem2: { start: "", end: "" },
       holidays: d.items.map((x) => ({ id: PE.uid(), ...x })), grades,
-      weekly: { 1: {}, 2: {} }, schedule: {}, hours: { 1: {}, 2: {} }, students: [], clubs: [], comps: [], paps: PE.defaultPaps(), fields: prev && prev.fields ? JSON.parse(JSON.stringify(prev.fields)) : PE.defaultFields(),
+      weekly: { 1: {}, 2: {} }, schedule: {}, hours: { 1: {}, 2: {} }, students: [], clubs: [], gear: prev && prev.gear ? JSON.parse(JSON.stringify(prev.gear)) : [], comps: [], paps: PE.defaultPaps(), fields: prev && prev.fields ? JSON.parse(JSON.stringify(prev.fields)) : PE.defaultFields(),
     };
   };
   /* 예전에 저장된 데이터도 새 구조로 맞춰 줍니다 */
@@ -85,7 +85,7 @@
         if (e === x.start) hol.push({ id: x.id, start: x.start, end: x.start, name: x.name, kind: x.kind });
         else for (const d of PE.range(x.start, e)) hol.push({ id: PE.uid(), start: d, end: d, name: x.name, kind: x.kind });
       }
-      years[y] = { ...yd, holidays: hol, weekly: { 1: {}, 2: {}, ...(yd.weekly || {}) }, schedule: yd.schedule || {}, hours: { 1: {}, 2: {}, ...(yd.hours || {}) }, students: yd.students || [], clubs: yd.clubs || [], comps: yd.comps || [], evals: yd.evals || { items: [], data: {} }, paps: PE.normPaps(yd.paps), fields: (yd.fields || PE.defaultFields()).map((f) => (f.id === "sib" ? { ...f, type: "sib" } : f)) };
+      years[y] = { ...yd, holidays: hol, weekly: { 1: {}, 2: {}, ...(yd.weekly || {}) }, schedule: yd.schedule || {}, hours: { 1: {}, 2: {}, ...(yd.hours || {}) }, students: yd.students || [], clubs: yd.clubs || [], gear: yd.gear || [], comps: yd.comps || [], evals: yd.evals || { items: [], data: {} }, paps: PE.normPaps(yd.paps), fields: (yd.fields || PE.defaultFields()).map((f) => (f.id === "sib" ? { ...f, type: "sib" } : f)) };
     }
     return { ...state, years, prefs: { dash: "grade", scLayout: "row", scMode: "cont", runner: true, width: 2, papsScore: false, ...(state.prefs || {}) } };
   };
