@@ -1715,3 +1715,23 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .badge.warn { color: #c2410c; background: color-mix(in srgb, #fb923c 18%, var(--surface)); }
 .gx-scroll { max-height: 55vh; overflow: auto; }
 @media (max-width: 700px) { .gx-bar .input { max-width: none; flex: 1 1 100%; } .tabbar a { font-size: 10px; } }
+
+/* ===== 업데이트 41: 모바일 하단 여백·시간표 넘침·세로 배열·대회 버튼 ===== */
+@media (max-width: 700px) {
+  .page.dash { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .app, .main { max-width: 100vw; overflow-x: clip; }
+  .month-tabs { min-width: 0; }
+  .month-tabs .mt-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; justify-content: stretch; }
+  .month-tabs .mt-tools .btn { min-width: 0 !important; width: 100%; padding: 0 2px !important; gap: 3px; justify-content: center; font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .month-tabs .mt-tools .btn svg, .month-tabs .mt-tools .btn .ico { width: 13px; height: 13px; flex: none; }
+  /* 세로 배열: 날짜를 위, 교시 칸을 아래로 */
+  .sc.col .sc-cell, .sc.col.cont .sc-cell { grid-template-columns: minmax(0, 1fr); column-gap: 0; gap: 3px; padding: 4px 3px 5px; }
+  .sc.col .sc-date { display: flex; justify-content: center; align-items: center; gap: 2px; min-height: 16px; }
+  .sc.col .sc-date .d { line-height: 16px; font-size: 12px; }
+  .sc.col .sc-date em { display: none; }
+  .sc.col .sc-slots { grid-column: 1; grid-row: auto; }
+  .sc.col .sc-j { display: none; }
+  .sc.col .sc-slots.col .class-tag.mini { font-size: 11px; padding: 0 2px; min-width: 0; overflow: hidden; }
+}
+.cd-btns.n4 { --n4: 1; }
+@media (max-width: 700px) { .cd-btns.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cd-btns.n4 .btn { font-size: 12px; } }
