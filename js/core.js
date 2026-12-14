@@ -178,9 +178,20 @@
   };
   const Ctx = React.createContext(null);
   PE.useStore = () => React.useContext(Ctx);
-  PE.StoreProvider = function StoreProvider({ children, user, sample, exitSample }) {
+  /* 학교 게시용 복사본: 평가·보호자 번호를 빼고 만들어요 */
+  PE.publicSnapshot = (state) => {
+    const st = JSON.parse(JSON.stringify(state)); const bad = /전화|연락|휴대|핸드폰|폰|번호.*보호자|보호자.*번호|phone|tel/i; const ph = /01\d[-\s.]?\d{3,4}[-\s.]?\d{4}/;
+    for (const y of Object.values(st.years || {})) {
+      y.evals = { items: [], data: {} };
+      const badIds = new Set((y.fields || []).filter((f) => bad.test(f.name || "")).map((f) => f.id)); y.fields = (y.fields || []).filter((f) => !badIds.has(f.id));
+      y.students = (y.students || []).map((x) => { const e = {}; for (const [k, v] of Object.entries(x.extra || {})) { if (badIds.has(k)) continue; if (typeof v === "string" && ph.test(v)) continue; e[k] = v; } return { ...x, extra: e }; });
+      y.clubs = (y.clubs || []).map((c) => (c.contacts ? { ...c, contacts: c.contacts.map((r) => ({ ...r, phone: "" })) } : c));
+    }
+    st.prefs = {}; return st;
+  };
+  PE.StoreProvider = function StoreProvider({ children, user, sample, exitSample, view }) {
     const { useState, useEffect, useRef, useMemo } = React;
-    const [state, setState] = useState(PE.seedState);
+    const [state, setState] = useState(PE.seedState); const viewMode = !!view || !!window.PE_VIEW; const loadedV = useRef(false);
     const [ready, setReady] = useState(false);
     const [saveS, setSaveS] = useState("saved");
     const [demo, setDemo] = useState(false);
@@ -192,6 +203,7 @@
     const useCloud = (r, local) => { if (local) keep("pe2-v1-backup", local); const st = PE.normalize(r.data); baseRef.current = r.savedAt; C.setMeta(uid, { base: r.savedAt, dirty: false }); cdirty.current = false; setState(st); PE.storage.save(st); };
     useEffect(() => {
       let off = false;
+      if (window.PE_VIEW) { if (view) { const n = PE.normalize(view); setState((p) => (loadedV.current ? { ...n, prefs: p.prefs, theme: p.theme, mode: p.mode, accent: p.accent, year: n.years[p.year] ? p.year : n.year } : n)); loadedV.current = true; setReady(true); } return; }
       if (sample) { setState(PE.normalize(JSON.parse(JSON.stringify(window.PE_SAMPLE)))); setReady(true); return; }
       PE.storage.load().then(async (s) => {
         const local = s && s.v === 1 ? PE.normalize(s) : null;
@@ -207,7 +219,7 @@
         } catch (e) { if (!off) { setSaveS("error"); if (local) setState(local); blocked.current = true; setReady(true); } }
       }).catch(() => setReady(true));
       return () => { off = true; };
-    }, [uid]);
+    }, [uid, view]);
     useEffect(() => {
       if (!ready || !dirty.current || sample) return;
       if (!cloud) setSaveS("saving"); clearTimeout(timer.current);
@@ -217,7 +229,7 @@
       return () => clearTimeout(timer.current);
     }, [state, ready]);
     /* 클라우드 올리기: 바뀐 뒤 2.5초 쉬면 올려요. 다른 기기가 먼저 올렸으면 덮어쓰지 않고 물어봐요 */
-    const forceRef = useRef(false);
+    const forceRef = useRef(false); const [shareS, setShareS] = useState("");
     useEffect(() => {
       if (!cloud || !ready || !cdirty.current || blocked.current) return;
       setSaveS("saving"); clearTimeout(cTimer.current);
@@ -226,6 +238,7 @@
           const res = await Promise.race([C.push(user, state, baseRef.current, forceRef.current), new Promise((_, rj) => setTimeout(() => rj(Object.assign(new Error("timeout"), { code: "timeout" })), 12000))]);
           if (res.conflict) { blocked.current = true; setConflict({ cloud: res.cloud, local: state }); setSaveS("error"); return; }
           baseRef.current = res.savedAt; forceRef.current = false; cdirty.current = false; C.setMeta(uid, { base: res.savedAt, dirty: false }); setSaveS("saved");
+          if (state.prefs.shareToken) C.share(user, state.prefs.shareToken, PE.publicSnapshot(state)).then(() => setShareS("ok")).catch((e) => setShareS(e.code === "permission-denied" ? "rules" : "err"));
         } catch (e) { setSaveS(e.code === "too-big" ? "toobig" : "error"); }
       }, 2500);
       return () => clearTimeout(cTimer.current);
@@ -236,15 +249,15 @@
       if (choice === "cloud") { useCloud(conflict.cloud, conflict.local); blocked.current = false; setConflict(null); setSaveS("saved"); }
       else { keep("pe2-cloud-backup", conflict.cloud.data); baseRef.current = conflict.cloud.savedAt; cdirty.current = true; forceRef.current = true; blocked.current = false; setConflict(null); setTick((t) => t + 1); }
     };
-    const set = (fn) => { dirty.current = true; if (cloud) cdirty.current = true; setState((p) => fn(p)); };
+    const set = (fn, free) => { if (viewMode) { if (free) setState((p) => fn(p)); else window.dispatchEvent(new Event("pe-view-block")); return; } dirty.current = true; if (cloud) cdirty.current = true; setState((p) => fn(p)); };
     const api = useMemo(() => {
       const yr = (p, fn) => ({ ...p, years: { ...p.years, [p.year]: fn(p.years[p.year]) } });
       return {
-        setTheme: (theme) => set((p) => ({ ...p, theme })),
-        setMode: (mode) => set((p) => ({ ...p, mode })),
-        setAccent: (accent) => set((p) => ({ ...p, accent })),
-        setPref: (k, v) => set((p) => ({ ...p, prefs: { ...p.prefs, [k]: v } })),
-        setYear: (year) => set((p) => ({ ...p, year })),
+        setTheme: (theme) => set((p) => ({ ...p, theme }), true),
+        setMode: (mode) => set((p) => ({ ...p, mode }), true),
+        setAccent: (accent) => set((p) => ({ ...p, accent }), true),
+        setPref: (k, v) => set((p) => ({ ...p, prefs: { ...p.prefs, [k]: v } }), true),
+        setYear: (year) => set((p) => ({ ...p, year }), true),
         addYear: () => set((p) => { const next = Math.max(...Object.keys(p.years).map(Number)) + 1; return { ...p, year: next, years: { ...p.years, [next]: PE.newYear(next, p.years[p.year]) } }; }),
         setRange: (key, start, end) => set((p) => yr(p, (y) => ({ ...y, [key]: { start, end } }))),
         removeYear: (year) => set((p) => { const ks = Object.keys(p.years).map(Number); if (ks.length < 2) return p; const years = { ...p.years }; delete years[year]; return { ...p, years, year: p.year === year ? Math.max(...Object.keys(years).map(Number)) : p.year }; }),
@@ -295,7 +308,8 @@
         toggleClass: (g, k) => set((p) => yr(p, (y) => { const cur = y.grades[g].mine; return { ...y, grades: { ...y.grades, [g]: { ...y.grades[g], mine: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k].sort((a, b) => a - b) } } }; })),
       };
     }, []);
-    const value = { state, ready, saveS, demo, setDemo, conflict, resolveConflict, cloud, user, sample: !!sample, exitSample, ...api, yd: state.years[state.year] };
+    useEffect(() => { if (cloud && ready && !state.prefs.shareToken && !blocked.current) api.setPref("shareToken", Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("")); }, [cloud, ready, state.prefs.shareToken]);
+    const value = { state, ready, saveS, demo, setDemo, conflict, resolveConflict, cloud, user, sample: !!sample, viewMode, shareS, exitSample, ...api, yd: state.years[state.year] };
     return React.createElement(Ctx.Provider, { value }, ready || !cloud ? children : React.createElement("p", { style: { padding: 24, fontFamily: "sans-serif", color: "#888" } }, "내 데이터를 불러오는 중…"));
   };
 })();

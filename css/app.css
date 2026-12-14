@@ -1735,3 +1735,20 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 }
 .cd-btns.n4 { --n4: 1; }
 @media (max-width: 700px) { .cd-btns.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cd-btns.n4 .btn { font-size: 12px; } }
+
+/* ===== 업데이트 42: 학교 게시용 보기 전용 · 클럽 학생 정보 표 정돈 ===== */
+.gx-t.ct { table-layout: fixed; width: 100%; min-width: 0; max-width: 520px; margin: 0 auto; }
+.gx-t.ct th, .gx-t.ct td { text-align: center; }
+.gx-t.ct th:nth-child(1), .gx-t.ct th:nth-child(2) { width: 54px; }
+.gx-t.ct th:nth-child(3), .gx-t.ct th:nth-child(4) { width: 96px; }
+.gx-t.ct th:nth-child(5) { width: 148px; }
+.gx-t.ct th:nth-child(6) { width: 40px; }
+.gx-t.ct.nph th:nth-child(5) { width: 40px; }
+.gx-t.ct .gx { text-align: center; padding: 0 4px; }
+.gx-t.ct .gx-ph { min-width: 0; letter-spacing: -.01em; }
+.view-bar { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.view-badge { font-size: 12px; font-weight: 750; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary); white-space: nowrap; }
+.view-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 80; padding: 10px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 650; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.share-box { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: var(--border-w) solid var(--border); }
+.share-box .input { font-size: 12px; }
+.gx-t.ct.nph td:last-child .btn { display: none; }

@@ -87,7 +87,7 @@
   const CCell = ({ value, onCommit, label, className, type, fmt, placeholder }) => {
     const [v, setV] = useState(null);
     const done = () => { if (v != null) { if (v !== String(value == null ? "" : value)) onCommit(v); setV(null); } };
-    return h`<input className=${cn("input gx", className)} type=${type || "text"} inputMode=${type === "tel" || type === "number" ? "numeric" : undefined} aria-label=${label} placeholder=${placeholder} value=${v == null ? (value == null ? "" : value) : v}
+    return h`<input readOnly=${!!window.PE_VIEW} className=${cn("input gx", className)} type=${type || "text"} inputMode=${type === "tel" || type === "number" ? "numeric" : undefined} aria-label=${label} placeholder=${placeholder} value=${v == null ? (value == null ? "" : value) : v}
       onFocus=${(e) => type === "number" && e.target.select()} onChange=${(e) => setV(fmt ? fmt(e.target.value) : e.target.value)} onBlur=${done} onKeyDown=${(e) => { if (e.key === "Enter") e.target.blur(); }} />`;
   };
   function ContactsDialog({ club, upd, students, onClose }) {
@@ -106,14 +106,14 @@
         <${PE.Button} size="sm" disabled=${!missing.length} onClick=${load}>${I("users")} 클럽 학생 불러오기${missing.length ? " (" + missing.length + ")" : ""}<//>
         <${PE.Button} size="sm" disabled=${!rows.length} onClick=${down}>${I("download")} 엑셀<//>
         <${PE.Button} size="sm" variant="primary" onClick=${add}>${I("plus")} 줄 추가<//></div>
-      ${!rows.length ? h`<p className="card-sub" style=${{ padding: "10px 2px" }}>‘클럽 학생 불러오기’를 누르면 클럽 학생이 학년·반·이름과 함께 들어와요. 보호자 정보만 채우면 돼요. 직접 줄을 추가해도 돼요.</p>` : h`<div className="paps-scroll gx-scroll"><table className="gx-t ct">
-        <thead><tr><th>학년</th><th>반</th><th>학생명</th><th>보호자 성함</th><th>보호자 번호</th><th></th></tr></thead>
+      ${!rows.length ? h`<p className="card-sub" style=${{ padding: "10px 2px" }}>‘클럽 학생 불러오기’를 누르면 클럽 학생이 학년·반·이름과 함께 들어와요. 보호자 정보만 채우면 돼요. 직접 줄을 추가해도 돼요.</p>` : h`<div className="paps-scroll gx-scroll"><table className=${window.PE_VIEW ? "gx-t ct nph" : "gx-t ct"}>
+        <thead><tr><th>학년</th><th>반</th><th>학생명</th><th>보호자 성함</th>${window.PE_VIEW ? null : h`<th>보호자 번호</th>`}<th></th></tr></thead>
         <tbody>${rows.map((x) => h`<tr key=${x.id}>
           <td><${CCell} label="학년" type="number" className="num gx-q" value=${x.grade} onCommit=${(v) => set(x.id, { grade: v === "" ? "" : Math.min(6, Math.max(1, Math.floor(Number(v)) || 1)) })} /></td>
           <td><${CCell} label="반" type="number" className="num gx-q" value=${x.klass} onCommit=${(v) => set(x.id, { klass: v === "" ? "" : Math.min(30, Math.max(1, Math.floor(Number(v)) || 1)) })} /></td>
           <td><${CCell} label="학생명" value=${x.name} onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
           <td><${CCell} label="보호자 성함" value=${x.guardian} onCommit=${(v) => set(x.id, { guardian: v.trim() })} /></td>
-          <td><${CCell} label="보호자 번호" type="tel" className="num gx-ph" fmt=${fmtPhone} placeholder="010-0000-0000" value=${x.phone} onCommit=${(v) => set(x.id, { phone: v })} /></td>
+          ${window.PE_VIEW ? null : h`<td><${CCell} label="보호자 번호" type="tel" className="num gx-ph" fmt=${fmtPhone} placeholder="010-0000-0000" value=${x.phone} onCommit=${(v) => set(x.id, { phone: v })} /></td>`}
           <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setRows((r) => r.filter((y) => y.id !== x.id))}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
       <div className="dialog-foot"><div></div><${PE.Button} variant="primary" onClick=${onClose}>완료<//></div><//>`;
   }

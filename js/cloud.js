@@ -38,6 +38,9 @@
       return { ok: true, savedAt: now, bytes };
     });
   };
+  /* 학교 게시용 복사본 올리기·지우기 (주소의 비밀 글자가 문서 이름이에요) */
+  C.share = async (user, token, snap) => { const text = JSON.stringify(snap); await C.db.collection("shared").doc(token).set({ owner: user.uid, data: text, savedAt: Date.now() }); };
+  C.unshare = async (token) => { try { await C.db.collection("shared").doc(token).delete(); } catch (e) { /* 무시 */ } };
   C.touch = async (uid, user, bytes) => { try { const ref = C.db.collection("profiles").doc(uid); const s = await ref.get(); const now = Date.now(); const prof = { name: user.displayName || "", email: user.email || "", photo: user.photoURL || "", lastSeenAt: now }; if (!s.exists) { prof.createdAt = now; prof.bytes = bytes || 0; } await ref.set(prof, { merge: true }); } catch (e) { /* 접속 기록 실패는 무시 */ } };
   C.listProfiles = async () => { const q = await C.db.collection("profiles").get(); return q.docs.map((d) => ({ uid: d.id, ...d.data() })); };
 
@@ -86,10 +89,15 @@
   /* 설정 메뉴의 계정 칸 */
   PE.AccountSection = function AccountSection({ onClose }) {
     const A = PE.useAuth(); if (!C.on || A.status === "loading") return null;
-    const S = PE.useStore();
+    const S = PE.useStore(); const tok = S.state.prefs.shareToken; const [cp, setCp] = React.useState(false);
+    const url = tok ? location.origin + location.pathname.replace(/[^/]*$/, "") + "view/?k=" + tok : "";
+    const copy = async () => { try { await navigator.clipboard.writeText(url); setCp(true); setTimeout(() => setCp(false), 1800); } catch (e) { window.prompt("이 주소를 복사하세요", url); } };
+    const renew = () => { if (!window.confirm("새 주소를 만들면 지금 게시한 주소는 더 이상 열리지 않아요. 계속할까요?")) return; C.unshare(tok); S.setPref("shareToken", ""); };
     return h`<div className="smenu-sec first"><b>계정</b>
       ${A.status !== "in" ? h`<p className="card-sub">${S.sample ? "샘플 데이터를 둘러보는 중이에요." : "로그인하지 않았어요."}</p><div className="set-row"><${PE.Button} size="sm" variant="primary" onClick=${S.exitSample}>구글로 로그인<//></div>`
       : h`<div className="acct-row"><div className="acct"><b>${A.user.displayName || "이름 없음"}</b><span className="card-sub">${A.user.email}</span></div>
-        <div className="acct-btns">${C.isAdmin(A.user) ? h`<a className="btn sm" href="#admin" onClick=${onClose}>관리자</a>` : null}<${PE.Button} size="sm" variant="danger" onClick=${() => C.signOut()}>로그아웃<//></div></div>`}</div>`;
+        <div className="acct-btns">${C.isAdmin(A.user) ? h`<a className="btn sm" href="#admin" onClick=${onClose}>관리자</a>` : null}<${PE.Button} size="sm" variant="danger" onClick=${() => C.signOut()}>로그아웃<//></div></div>
+        <div className="share-box"><b>학교 게시용 보기 링크</b><span className="card-sub">${S.shareS === "rules" ? "게시 규칙이 아직 적용되지 않았어요. 설명서의 '게시 규칙'을 먼저 붙여 넣어 주세요." : S.shareS === "err" ? "게시본을 올리지 못했어요. 잠시 뒤 다시 저장돼요." : "수정하면 자동으로 따라가요. 평가와 보호자 번호는 빠져요."}</span>
+          ${tok ? h`<input className="input" readOnly value=${url} onFocus=${(e) => e.target.select()} /><div className="acct-btns"><${PE.Button} size="sm" variant="primary" onClick=${copy}>${cp ? "복사됨" : "주소 복사"}<//><${PE.Button} size="sm" onClick=${renew}>새 주소<//></div>` : h`<span className="card-sub">주소를 만드는 중이에요…</span>`}</div>`}</div>`;
   };
 })();
