@@ -1795,3 +1795,8 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .ck-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .ck-acts .btn { width: 100%; min-width: 0; justify-content: center; white-space: nowrap; }
 .ck-acts .ck-wide { grid-column: 1 / -1; }
+
+/* ===== 업데이트 50: 게시 링크 한 줄 ===== */
+.share-row { display: flex; gap: 6px; align-items: center; }
+.share-row .input { flex: 1 1 0; min-width: 0; height: 32px; width: auto; }
+.share-row .btn { flex: 0 0 76px; width: 76px; min-width: 0; padding: 0 4px; justify-content: center; white-space: nowrap; }

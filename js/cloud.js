@@ -92,12 +92,12 @@
     const S = PE.useStore(); const tok = S.state.prefs.shareToken; const [cp, setCp] = React.useState(false);
     const url = tok ? location.origin + location.pathname.replace(/[^/]*$/, "") + "view/?k=" + tok : "";
     const copy = async () => { try { await navigator.clipboard.writeText(url); setCp(true); setTimeout(() => setCp(false), 1800); } catch (e) { window.prompt("이 주소를 복사하세요", url); } };
-    const renew = () => { if (!window.confirm("새 주소를 만들면 지금 게시한 주소는 더 이상 열리지 않아요. 계속할까요?")) return; C.unshare(tok); S.setPref("shareToken", ""); };
+    const [rn, setRn] = React.useState(false); const renew = () => { C.unshare(tok); S.setPref("shareToken", ""); setRn(false); };
     return h`<div className="smenu-sec first"><b>계정</b>
       ${A.status !== "in" ? h`<p className="card-sub">${S.sample ? "샘플 데이터를 둘러보는 중이에요." : "로그인하지 않았어요."}</p><div className="set-row"><${PE.Button} size="sm" variant="primary" onClick=${S.exitSample}>구글로 로그인<//></div>`
       : h`<div className="acct-row"><div className="acct"><b>${A.user.displayName || "이름 없음"}</b><span className="card-sub">${A.user.email}</span></div>
         <div className="acct-btns">${C.isAdmin(A.user) ? h`<a className="btn sm" href="#admin" onClick=${onClose}>관리자</a>` : null}<${PE.Button} size="sm" variant="danger" onClick=${() => C.signOut()}>로그아웃<//></div></div>
-        <div className="share-box"><b>학교 게시용 보기 링크</b><span className="card-sub">${S.shareS === "rules" ? "게시 규칙이 아직 적용되지 않았어요. 설명서의 '게시 규칙'을 먼저 붙여 넣어 주세요." : S.shareS === "err" ? "게시본을 올리지 못했어요. 잠시 뒤 다시 저장돼요." : "수정하면 자동으로 따라가요. 평가와 보호자 번호는 빠져요."}</span>
-          ${tok ? h`<input className="input" readOnly value=${url} onFocus=${(e) => e.target.select()} /><div className="acct-btns"><${PE.Button} size="sm" variant="primary" onClick=${copy}>${cp ? "복사됨" : "주소 복사"}<//><${PE.Button} size="sm" onClick=${renew}>새 주소<//></div>` : h`<span className="card-sub">주소를 만드는 중이에요…</span>`}</div>`}</div>`;
+        <div className="share-box"><b>학교 게시용 보기 링크</b>${S.shareS === "rules" ? h`<span className="card-sub">게시 규칙이 아직 적용되지 않았어요. 설명서의 '게시 규칙'을 먼저 붙여 넣어 주세요.</span>` : S.shareS === "err" ? h`<span className="card-sub">게시본을 올리지 못했어요. 잠시 뒤 다시 저장돼요.</span>` : null}
+          ${tok ? (rn ? h`<span className="card-sub">새 주소를 만들면 지금 주소는 더 이상 열리지 않아요.</span><div className="share-row"><${PE.Button} size="sm" onClick=${() => setRn(false)}>취소<//><${PE.Button} size="sm" variant="danger" onClick=${renew}>새 주소 만들기<//></div>` : h`<div className="share-row"><input className="input" readOnly value=${url} onFocus=${(e) => e.target.select()} /><${PE.Button} size="sm" variant="primary" onClick=${copy}>${cp ? "복사됨" : "주소 복사"}<//><${PE.Button} size="sm" onClick=${() => setRn(true)}>새 주소<//></div>`) : h`<span className="card-sub">주소를 만드는 중이에요…</span>`}</div>`}</div>`;
   };
 })();

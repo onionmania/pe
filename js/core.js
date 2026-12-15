@@ -142,14 +142,12 @@
     }
     return by;
   };
-  /* 오늘 수업: 학기 시간표가 있으면 그것, 없으면 기초 시간표 */
+  /* 오늘 수업: 입력된 학기 시간표 기준 (기초 시간표로 대신하지 않아요) */
   PE.todayClasses = function (yd, today) {
     if (PE.isWeekend(today) || PE.holidayOn(yd, today)) return { items: [], from: "off" };
     const day = yd.schedule[today];
     if (day && Object.keys(day).length) return { items: Object.entries(day).map(([p, key]) => ({ period: Number(p), key })).sort((a, b) => a.period - b.period), from: "schedule" };
-    const sem = PE.currentSem(yd, today); const w = sem === "break" ? null : (yd.weekly[sem] || {})[PE.dow(today)];
-    const items = w ? Object.entries(w).map(([p, key]) => ({ period: Number(p), key })).sort((a, b) => a.period - b.period) : [];
-    return { items, from: items.length ? "weekly" : "none" };
+    return { items: [], from: "none" };
   };
 
   /* 지금 보여 줄 학기: 방학 중이면 'break' */
