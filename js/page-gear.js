@@ -13,24 +13,55 @@
       onFocus=${(e) => type === "number" && e.target.select()} onChange=${(e) => setV(e.target.value)} onBlur=${done} onKeyDown=${(e) => { if (e.key === "Enter") e.target.blur(); }} />`;
   };
 
+  /* 표(엑셀 파일·붙여넣기)에서 물품 줄 만들기: 첫 줄의 구분/품명/장소/수량/비고(/상태) 제목으로 열을 찾아요 */
+  const WARN = /점검 필요|파손|고장|위험/;
+  const parseRows = (rows) => {
+    const clean = rows.map((r) => r.map((c) => (c == null ? "" : String(c).trim()))).filter((r) => r.some(Boolean));
+    if (!clean.length) return [];
+    const head = clean[0]; const at = (...ns) => head.findIndex((c) => ns.includes(c.replace(/\s/g, "")));
+    const ci = { cat: at("구분", "분류"), name: at("품명", "이름", "물품"), place: at("장소", "보관장소", "위치"), qty: at("수량", "개수"), memo: at("비고", "메모"), cond: at("상태") };
+    const hasHead = ci.name >= 0; const body = hasHead ? clean.slice(1) : clean; if (!hasHead) Object.assign(ci, { cat: 0, name: 1, place: 2, qty: 3, memo: 4, cond: -1 });
+    const g = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
+    return body.filter((r) => g(r, ci.name)).map((r) => {
+      const q = g(r, ci.qty), memo = g(r, ci.memo), c = g(r, ci.cond);
+      return { id: PE.uid(), cat: g(r, ci.cat), name: g(r, ci.name), qty: /^\d+$/.test(q) ? Number(q) : q, cond: COND.includes(c) ? c : WARN.test(memo) ? "수리 필요" : "양호", place: g(r, ci.place), memo };
+    });
+  };
+  const ImportDialog = ({ onClose, onApply, count }) => {
+    const [txt, setTxt] = useState(""); const [err, setErr] = useState(""); const [list, setList] = useState(null); const fileIn = React.useRef(null);
+    const fromText = (t) => { setTxt(t); setErr(""); const rows = t.split(/\r?\n/).map((l) => l.split("\t")); const l = parseRows(rows); setList(l.length ? l : null); if (t.trim() && !l.length) setErr("물품을 찾지 못했어요. 첫 줄에 '품명' 제목이 있는지 확인해 주세요."); };
+    const read = async (file) => { if (!file) return; try { const sh = await PE.readXlsx(await file.arrayBuffer()); const l = parseRows((sh[0] && sh[0].rows) || []); setList(l.length ? l : null); setErr(l.length ? "" : "물품을 찾지 못했어요. 첫 줄에 '품명' 제목이 있는지 확인해 주세요."); } catch (e) { setErr("읽을 수 없는 파일이에요. 엑셀(.xlsx) 파일을 골라 주세요."); } };
+    const warn = list ? list.filter((x) => x.cond !== "양호").length : 0;
+    return h`<${PE.Dialog} open=${true} onClose=${onClose} mid><h2>물품 가져오기</h2>
+      <p className="card-sub">엑셀(또는 구글 시트)에서 표를 복사해 아래에 붙여 넣거나 엑셀 파일을 골라 주세요. 첫 줄에 구분·품명·장소·수량·비고(상태) 제목이 있으면 열을 알아서 맞춰요.</p>
+      <div className="imp-btns"><${PE.Button} onClick=${() => fileIn.current && fileIn.current.click()}>${I("upload")} 엑셀 파일 선택<//></div>
+      <input ref=${fileIn} type="file" accept=".xlsx" hidden onChange=${(e) => read(e.target.files[0])} />
+      <textarea className="input" style=${{ width: "100%", height: 110, marginTop: 8, padding: 8 }} placeholder="여기에 붙여 넣기" aria-label="붙여 넣기" value=${txt} onChange=${(e) => fromText(e.target.value)}></textarea>
+      ${err ? h`<p className="form-err">${err}</p>` : null}
+      ${list ? h`<p className="card-sub" style=${{ marginTop: 8 }}>${list.length}종을 찾았어요.${warn ? ` 비고에 '점검 필요·파손·고장·위험'이 있는 ${warn}종은 상태를 '수리 필요'로 해 둬요.` : ""} 지금 대장에는 ${count}종이 있어요.</p>` : null}
+      <div className="dialog-foot"><div></div><div><${PE.Button} onClick=${onClose}>취소<//>
+        <${PE.Button} disabled=${!list} onClick=${() => onApply(list, true)}>전부 바꾸기<//><${PE.Button} variant="primary" disabled=${!list} onClick=${() => onApply(list, false)}>뒤에 추가<//></div></div><//>`;
+  };
+
   function Gear() {
     const S = PE.useStore(); const { yd } = S;
     const items = yd.gear || [];
-    const [cat, setCat] = useState(""); const [q, setQ] = useState(""); const [del, setDel] = useState(null);
+    const [cat, setCat] = useState(""); const [q, setQ] = useState(""); const [del, setDel] = useState(null); const [imp, setImp] = useState(false);
     const upd = (fn) => S.updYear((y) => ({ ...y, gear: fn(y.gear || []) }));
     const set = (id, patch) => upd((g) => g.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     const add = () => upd((g) => [...g, { id: PE.uid(), cat: cat || "", name: "", qty: 1, cond: "양호", place: "", memo: "" }]);
     const cats = useMemo(() => { const s = new Set(); items.forEach((x) => x.cat && s.add(x.cat)); return [...s]; }, [items]);
     const query = q.trim();
     const rows = items.filter((x) => (!cat || x.cat === cat) && (!query || [x.name, x.cat, x.place, x.memo].some((t) => (t || "").includes(query))));
-    const total = items.reduce((a, x) => a + (Number(x.qty) || 0), 0), need = items.filter((x) => x.cond !== "양호").length;
-    const down = async () => { const head = ["분류", "품명", "수량", "상태", "보관 장소", "비고"]; const out = [head, ...rows.map((x) => [x.cat || "", x.name || "", Number(x.qty) || 0, x.cond || "", x.place || "", x.memo || ""])];
+    const total = items.reduce((a, x) => a + (parseInt(x.qty, 10) || 0), 0), need = items.filter((x) => x.cond !== "양호").length;
+    const down = async () => { const head = ["분류", "품명", "수량", "상태", "보관 장소", "비고"]; const out = [head, ...rows.map((x) => [x.cat || "", x.name || "", x.qty == null ? "" : x.qty, x.cond || "", x.place || "", x.memo || ""])];
       await PE.download("체육물품대장.xlsx", PE.writeXlsx([{ name: "물품대장", widths: [12, 22, 8, 12, 16, 24], rows: out }])); };
     const delItem = del ? items.find((x) => x.id === del) : null;
     return h`<div className="page">
       <section className="card">
         <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("box")}</span>체육 물품 대장</div>
           <div className="club-meta"><span className="badge num">${items.length}종 · ${total}개</span>${need ? h`<span className="badge warn num">점검 ${need}</span>` : null}
+            <${PE.Button} size="sm" onClick=${() => setImp(true)}>${I("upload")} 가져오기<//>
             <${PE.Button} size="sm" disabled=${!rows.length} onClick=${down}>${I("download")} 엑셀<//>
             <${PE.Button} size="sm" variant="primary" onClick=${add}>${I("plus")} 물품 추가<//></div></div>
         <div className="gx-bar"><input className="input" placeholder="품명·장소 검색" aria-label="검색" value=${q} onChange=${(e) => setQ(e.target.value)} />
@@ -40,12 +71,13 @@
           <tbody>${rows.map((x) => h`<tr key=${x.id} className=${cn(x.cond !== "양호" && "chk")}>
             <td><${Cell} label="분류" list="gx-cats" value=${x.cat} onCommit=${(v) => set(x.id, { cat: v.trim() })} /></td>
             <td className="gx-nm"><${Cell} label="품명" value=${x.name} placeholder="예: 농구공 6호" onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
-            <td><${Cell} label="수량" type="number" className="num gx-q" value=${x.qty} onCommit=${(v) => set(x.id, { qty: Math.max(0, Math.floor(Number(v)) || 0) })} /></td>
+            <td><${Cell} label="수량" className="num gx-q" value=${x.qty} onCommit=${(v) => set(x.id, { qty: /^\d+$/.test(v.trim()) ? Number(v.trim()) : v.trim() })} /></td>
             <td><button type="button" className=${cn("gx-cond", "c" + Math.max(0, COND.indexOf(x.cond)))} aria-label=${"상태: " + x.cond + ". 누르면 바뀌어요"} onClick=${() => set(x.id, { cond: COND[(COND.indexOf(x.cond) + 1) % COND.length] })}>${x.cond}</button></td>
             <td><${Cell} label="보관 장소" value=${x.place} onCommit=${(v) => set(x.id, { place: v.trim() })} /></td>
             <td><${Cell} label="비고" value=${x.memo} onCommit=${(v) => set(x.id, { memo: v.trim() })} /></td>
             <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setDel(x.id)}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
         <datalist id="gx-cats">${[...new Set([...cats, ...PRESET])].map((c) => h`<option key=${c} value=${c} />`)}</datalist></section>
+      ${imp ? h`<${ImportDialog} count=${items.length} onClose=${() => setImp(false)} onApply=${(l, replace) => { upd((g) => (replace ? l : [...g, ...l])); setImp(false); }} />` : null}
       <${PE.ConfirmDialog} open=${!!delItem} danger title=${`‘${delItem && delItem.name ? delItem.name : "이 물품"}’을 삭제할까요?`} body="대장에서 이 줄이 지워져요." confirmLabel="삭제" onClose=${() => setDel(null)} onConfirm=${() => { upd((g) => g.filter((x) => x.id !== del)); setDel(null); }} />
     </div>`;
   }

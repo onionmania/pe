@@ -1759,3 +1759,4 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .sc.row .sc-date .d { min-width: 22px; text-align: center; }
 .sc.row.cont .sc-date .d { min-width: 46px; text-align: center; }
 .sc-date em { font-size: 12px; font-weight: 800; flex: 1; min-width: 0; text-align: center; }
+.gx-t .gx-q { width: 76px; }
