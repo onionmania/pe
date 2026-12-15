@@ -19,12 +19,12 @@
     const clean = rows.map((r) => r.map((c) => (c == null ? "" : String(c).trim()))).filter((r) => r.some(Boolean));
     if (!clean.length) return [];
     const head = clean[0]; const at = (...ns) => head.findIndex((c) => ns.includes(c.replace(/\s/g, "")));
-    const ci = { cat: at("구분", "분류"), name: at("품명", "이름", "물품"), place: at("장소", "보관장소", "위치"), qty: at("수량", "개수"), memo: at("비고", "메모"), cond: at("상태") };
-    const hasHead = ci.name >= 0; const body = hasHead ? clean.slice(1) : clean; if (!hasHead) Object.assign(ci, { cat: 0, name: 1, place: 2, qty: 3, memo: 4, cond: -1 });
+    const ci = { cat: at("구분", "분류"), name: at("품명", "이름", "물품"), place: at("장소", "보관장소", "위치"), qty: at("수량", "개수"), memo: at("비고", "메모"), cond: at("상태"), chk: at("점검일자", "점검일") };
+    const hasHead = ci.name >= 0; const body = hasHead ? clean.slice(1) : clean; if (!hasHead) Object.assign(ci, { cat: 0, name: 1, place: 2, qty: 3, memo: 4, cond: -1, chk: -1 });
     const g = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
     return body.filter((r) => g(r, ci.name)).map((r) => {
       const q = g(r, ci.qty), memo = g(r, ci.memo), c = g(r, ci.cond);
-      return { id: PE.uid(), cat: g(r, ci.cat), name: g(r, ci.name), qty: /^\d+$/.test(q) ? Number(q) : q, cond: COND.includes(c) ? c : WARN.test(memo) ? "수리 필요" : "양호", place: g(r, ci.place), memo };
+      return { id: PE.uid(), cat: g(r, ci.cat), name: g(r, ci.name), qty: /^\d+$/.test(q) ? Number(q) : q, cond: COND.includes(c) ? c : WARN.test(memo) ? "수리 필요" : "양호", place: g(r, ci.place), memo, chk: g(r, ci.chk) };
     });
   };
   const ImportDialog = ({ onClose, onApply, count }) => {
@@ -49,13 +49,13 @@
     const [cat, setCat] = useState(""); const [q, setQ] = useState(""); const [del, setDel] = useState(null); const [imp, setImp] = useState(false);
     const upd = (fn) => S.updYear((y) => ({ ...y, gear: fn(y.gear || []) }));
     const set = (id, patch) => upd((g) => g.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-    const add = () => upd((g) => [...g, { id: PE.uid(), cat: cat || "", name: "", qty: 1, cond: "양호", place: "", memo: "" }]);
+    const add = () => upd((g) => [{ id: PE.uid(), cat: cat || "", name: "", qty: 1, cond: "양호", place: "", memo: "", chk: "" }, ...g]);
     const cats = useMemo(() => { const s = new Set(); items.forEach((x) => x.cat && s.add(x.cat)); return [...s]; }, [items]);
     const query = q.trim();
     const rows = items.filter((x) => (!cat || x.cat === cat) && (!query || [x.name, x.cat, x.place, x.memo].some((t) => (t || "").includes(query))));
     const total = items.reduce((a, x) => a + (parseInt(x.qty, 10) || 0), 0), need = items.filter((x) => x.cond !== "양호").length;
-    const down = async () => { const head = ["분류", "품명", "수량", "상태", "보관 장소", "비고"]; const out = [head, ...rows.map((x) => [x.cat || "", x.name || "", x.qty == null ? "" : x.qty, x.cond || "", x.place || "", x.memo || ""])];
-      await PE.download("체육물품대장.xlsx", PE.writeXlsx([{ name: "물품대장", widths: [12, 22, 8, 12, 16, 24], rows: out }])); };
+    const down = async () => { const head = ["분류", "품명", "수량", "상태", "보관 장소", "비고", "점검일자"]; const out = [head, ...rows.map((x) => [x.cat || "", x.name || "", x.qty == null ? "" : x.qty, x.cond || "", x.place || "", x.memo || "", x.chk || ""])];
+      await PE.download("체육물품대장.xlsx", PE.writeXlsx([{ name: "물품대장", widths: [12, 22, 8, 12, 16, 24, 12], rows: out }])); };
     const delItem = del ? items.find((x) => x.id === del) : null;
     return h`<div className="page">
       <section className="card">
@@ -67,7 +67,7 @@
         <div className="gx-bar"><input className="input" placeholder="품명·장소 검색" aria-label="검색" value=${q} onChange=${(e) => setQ(e.target.value)} />
           ${cats.length ? h`<div className="cc-row"><button type="button" className="cc" aria-pressed=${!cat} onClick=${() => setCat("")}>전체</button>${cats.map((c) => h`<button key=${c} type="button" className="cc" aria-pressed=${cat === c} onClick=${() => setCat(cat === c ? "" : c)}>${c}</button>`)}</div>` : null}</div>
         ${!items.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>‘물품 추가’를 눌러 체육 용품을 한 줄씩 적어 보세요. 입력하면 바로 저장돼요.</p>` : !rows.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>조건에 맞는 물품이 없어요.</p>` : h`<div className="paps-scroll"><table className="gx-t">
-          <thead><tr><th>분류</th><th className="gx-nm">품명</th><th>수량</th><th>상태</th><th>보관 장소</th><th>비고</th><th></th></tr></thead>
+          <thead><tr><th>분류</th><th className="gx-nm">품명</th><th>수량</th><th>상태</th><th>보관 장소</th><th>비고</th><th className="gx-ck-h">점검일자</th><th></th></tr></thead>
           <tbody>${rows.map((x) => h`<tr key=${x.id} className=${cn(x.cond !== "양호" && "chk")}>
             <td><${Cell} label="분류" list="gx-cats" value=${x.cat} onCommit=${(v) => set(x.id, { cat: v.trim() })} /></td>
             <td className="gx-nm"><${Cell} label="품명" value=${x.name} placeholder="예: 농구공 6호" onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
@@ -75,6 +75,7 @@
             <td><button type="button" className=${cn("gx-cond", "c" + Math.max(0, COND.indexOf(x.cond)))} aria-label=${"상태: " + x.cond + ". 누르면 바뀌어요"} onClick=${() => set(x.id, { cond: COND[(COND.indexOf(x.cond) + 1) % COND.length] })}>${x.cond}</button></td>
             <td><${Cell} label="보관 장소" value=${x.place} onCommit=${(v) => set(x.id, { place: v.trim() })} /></td>
             <td><${Cell} label="비고" value=${x.memo} onCommit=${(v) => set(x.id, { memo: v.trim() })} /></td>
+            <td className="gx-ck-c"><button type="button" className=${cn("gx-ck", x.chk && "on")} aria-label=${x.chk ? "점검일자 " + x.chk + ". 누르면 오늘 날짜로 바뀌어요" : "누르면 오늘 날짜가 입력돼요"} onClick=${() => set(x.id, { chk: PE.today() })}>${x.chk || "탭해서 입력"}</button>${x.chk ? h`<button type="button" className="gx-ck-x" aria-label="점검일자 지우기" onClick=${() => set(x.id, { chk: "" })}>×</button>` : null}</td>
             <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setDel(x.id)}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
         <datalist id="gx-cats">${[...new Set([...cats, ...PRESET])].map((c) => h`<option key=${c} value=${c} />`)}</datalist></section>
       ${imp ? h`<${ImportDialog} count=${items.length} onClose=${() => setImp(false)} onApply=${(l, replace) => { upd((g) => (replace ? l : [...g, ...l])); setImp(false); }} />` : null}

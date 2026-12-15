@@ -1760,3 +1760,13 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .sc.row.cont .sc-date .d { min-width: 46px; text-align: center; }
 .sc-date em { font-size: 12px; font-weight: 800; flex: 1; min-width: 0; text-align: center; }
 .gx-t .gx-q { width: 76px; }
+
+/* ===== 업데이트 46: 물품 대장 분류 칸 · 점검일자 ===== */
+.gx-t:not(.ct) th:first-child, .gx-t:not(.ct) td:first-child { width: 72px; min-width: 0; }
+.gx-t:not(.ct) td:first-child .gx { padding: 0 3px; text-align: center; font-size: 13px; }
+.gx-t:not(.ct) th:first-child { text-align: center; }
+.gx-ck-h { text-align: center !important; min-width: 108px; }
+.gx-ck-c { white-space: nowrap; text-align: center; }
+.gx-ck { height: 34px; padding: 0 8px; border-radius: var(--radius-sm); border: var(--border-w) dashed var(--border-strong); background: transparent; font: inherit; font-size: 12.5px; color: var(--text-3); cursor: pointer; font-variant-numeric: tabular-nums; }
+.gx-ck.on { border-style: solid; color: var(--text); font-weight: 650; background: var(--surface-2); }
+.gx-ck-x { border: 0; background: none; color: var(--text-3); font-size: 16px; padding: 0 4px; cursor: pointer; }
