@@ -78,8 +78,8 @@
             <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setDel(x.id)}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
         <datalist id="gx-cats">${[...new Set([...cats, ...PRESET])].map((c) => h`<option key=${c} value=${c} />`)}</datalist></section>
       ${ckId ? h`<${PE.Dialog} open=${true} onClose=${() => setCkId(null)} narrow><h2>점검일자</h2>
-        <p className="card-sub">${(items.find((x) => x.id === ckId) || {}).name || "이 물품"}의 점검일자는 ${(items.find((x) => x.id === ckId) || {}).chk} 예요. 어떻게 할까요?</p>
-        <div className="dialog-foot"><div><${PE.Button} variant="danger" onClick=${() => { set(ckId, { chk: "" }); setCkId(null); }}>지우기<//></div><div><${PE.Button} onClick=${() => setCkId(null)}>그대로 두기<//><${PE.Button} variant="primary" onClick=${() => { set(ckId, { chk: PE.today() }); setCkId(null); }}>오늘(${PE.today()})로 바꾸기<//></div></div><//>` : null}
+        <div className="ck-acts"><${PE.Button} variant="primary" className="ck-wide" onClick=${() => { set(ckId, { chk: PE.today() }); setCkId(null); }}>오늘로 바꾸기<//>
+          <${PE.Button} variant="danger" onClick=${() => { set(ckId, { chk: "" }); setCkId(null); }}>지우기<//><${PE.Button} onClick=${() => setCkId(null)}>그대로 두기<//></div><//>` : null}
       ${imp ? h`<${ImportDialog} count=${items.length} onClose=${() => setImp(false)} onApply=${(l, replace) => { upd((g) => (replace ? l : [...g, ...l])); setImp(false); }} />` : null}
       <${PE.ConfirmDialog} open=${!!delItem} danger title=${`‘${delItem && delItem.name ? delItem.name : "이 물품"}’을 삭제할까요?`} body="대장에서 이 줄이 지워져요." confirmLabel="삭제" onClose=${() => setDel(null)} onConfirm=${() => { upd((g) => g.filter((x) => x.id !== del)); setDel(null); }} />
     </div>`;

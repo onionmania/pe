@@ -1790,3 +1790,8 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .gx-t.gear-t:not(.ct) .gx-cond { width: 100%; padding: 0 4px; }
 .gx-t.gear-t:not(.ct) .gx-ck { width: 100%; padding: 0 4px; text-align: center; }
 .gx-t.gear-t:not(.ct) td:nth-child(8) { text-align: center; }
+
+/* ===== 업데이트 49: 점검일자 확인창 ===== */
+.ck-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.ck-acts .btn { width: 100%; min-width: 0; justify-content: center; white-space: nowrap; }
+.ck-acts .ck-wide { grid-column: 1 / -1; }
