@@ -154,12 +154,12 @@
 
   function Roster() {
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const fields = yd.fields || [];
-    const N = Math.min(4, Math.max(1, S.state.prefs.rosterCols || 1));
+    const N = Math.min(4, Math.max(1, S.state.prefs.rosterCols || (window.PE_VIEW ? 4 : 1)));
     const [sel, setSel] = PE.useSaved("rosterSel", null);
     const [edit, setEdit] = useState(null); const [imp, setImp] = useState(false); const [fieldsOpen, setFieldsOpen] = useState(false);
     const [clear, setClear] = useState(null);
     const keys = classes.map((c) => c.key);
-    let shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
+    let shown = sel === null ? (window.PE_VIEW ? keys : keys.slice(0, 1)) : sel.filter((k) => keys.includes(k));
     const shownCls = classes.filter((c) => shown.includes(c.key));
     const pick = (k) => setSel(shown.includes(k) ? shown.filter((x) => x !== k) : [...shown, k]);
     const setCols = (n) => S.setPref("rosterCols", n);

@@ -180,7 +180,7 @@
     const S = PE.useStore(); const { yd } = S; const classes = PE.myClasses(yd); const sem = S.state.prefs.sem || (PE.currentSem(yd, PE.today()) === 2 ? 2 : 1); const P = yd.paps.s[sem]; const items = P.items; const rec = P.rec; const showScore = !!S.state.prefs.papsScore;
     const [sel, setSel] = PE.useSaved("papsSel", null); const [setOpen, setSetOpen] = useState(false); const [stdOpen, setStdOpen] = useState(false); const [imp, setImp] = useState(false); const [sort, setSort] = useState(null); const [dl, setDl] = useState(null);
     const keys = classes.map((c) => c.key);
-    const shown = sel === null ? keys.slice(0, 1) : sel.filter((k) => keys.includes(k));
+    const shown = sel === null ? (window.PE_VIEW ? keys : keys.slice(0, 1)) : sel.filter((k) => keys.includes(k));
     const pick = (k) => { if (shown.includes(k)) return setSel(shown.filter((x) => x !== k)); setSel([...shown, k]); };
     const shownCls = classes.filter((c) => shown.includes(c.key));
     const rows = useMemo(() => shownCls.map((c) => ({ c, list: yd.students.filter((x) => x.grade === c.grade && x.klass === c.klass).sort((a, b) => a.number - b.number || a.name.localeCompare(b.name, "ko")) })).filter((g) => g.list.length), [yd.students, shown.join(",")]);

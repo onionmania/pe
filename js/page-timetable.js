@@ -84,7 +84,7 @@
       row.forEach((date, di) => {
         if (!date) { scCells.push(h`<div key=${wi + "-" + di} className="sc-cell blank"></div>`); return; }
         const inRange = date >= r.start && date <= r.end; const hol = holMap.get(date); const map = yd.schedule[date] || {}; const gs = raw ? [] : PE.jointGroups(yd, date).filter((g) => g.ks.length >= 2 && g.ps.length); const jOn = {}; const inG = {}; gs.forEach((g, gi) => g.ks.forEach((k) => { (inG[k] = inG[k] || new Set()); g.ps.forEach((q) => { jOn[q] = gi; inG[k].add(q); }); })); const jg = gs.map((g) => g.ks); const hasJ = gs.length > 0;
-        scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today", date < today && inRange && !raw && "past")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
+        scCells.push(h`<button key=${date} data-date=${date} type="button" disabled=${!inRange || !!hol} className=${cn("sc-cell", hol && hol.kind, !inRange && "out", date === today && "today")} onClick=${() => setDayEdit(date)} aria-label=${PE.fmt(date, { dow: true })}>
           <span className="sc-date"><b className="d num">${mode === "cont" ? `${Number(date.slice(5, 7))}.${Number(date.slice(8))}` : Number(date.slice(8))}</b>${hol ? h`<em>${hol.name}</em>` : null}</span>
           ${inRange && !hol ? h`<span className=${cn("sc-slots", layout)}>${(() => { const out = []; let i = 0;
             while (i < periods.length) { const p = periods[i], g = jOn[p];

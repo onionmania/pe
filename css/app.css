@@ -1752,3 +1752,4 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .share-box { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: var(--border-w) solid var(--border); }
 .share-box .input { font-size: 12px; }
 .gx-t.ct.nph td:last-child .btn { display: none; }
+.view-bar { width: fit-content; max-width: calc(100% - 32px); margin: 8px auto 0; justify-content: center; text-align: center; }
