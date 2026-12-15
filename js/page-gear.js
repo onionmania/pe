@@ -59,13 +59,12 @@
     const delItem = del ? items.find((x) => x.id === del) : null;
     return h`<div className="page">
       <section className="card">
-        <div className="card-head tight"><div className="card-title"><span className="ico sm">${I("box")}</span>체육 물품 대장</div>
+        <div className="card-head tight"><input className="input gx-search" placeholder="품명·장소 검색" aria-label="검색" value=${q} onChange=${(e) => setQ(e.target.value)} />
           <div className="club-meta"><span className="badge num">${items.length}종 · ${total}개</span>${need ? h`<span className="badge warn num">점검 ${need}</span>` : null}
             <${PE.Button} size="sm" onClick=${() => setImp(true)}>${I("upload")} 가져오기<//>
             <${PE.Button} size="sm" disabled=${!rows.length} onClick=${down}>${I("download")} 엑셀<//>
             <${PE.Button} size="sm" variant="primary" onClick=${add}>${I("plus")} 물품 추가<//></div></div>
-        <div className="gx-bar"><input className="input" placeholder="품명·장소 검색" aria-label="검색" value=${q} onChange=${(e) => setQ(e.target.value)} />
-          ${cats.length ? h`<div className="cc-row"><button type="button" className="cc" aria-pressed=${!cat} onClick=${() => setCat("")}>전체</button>${cats.map((c) => h`<button key=${c} type="button" className="cc" aria-pressed=${cat === c} onClick=${() => setCat(cat === c ? "" : c)}>${c}</button>`)}</div>` : null}</div>
+        <div className="gx-bar">${cats.length ? h`<div className="cc-row"><button type="button" className="cc" aria-pressed=${!cat} onClick=${() => setCat("")}>전체</button>${cats.map((c) => h`<button key=${c} type="button" className="cc" aria-pressed=${cat === c} onClick=${() => setCat(cat === c ? "" : c)}>${c}</button>`)}</div>` : null}</div>
         ${!items.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>‘물품 추가’를 눌러 체육 용품을 한 줄씩 적어 보세요. 입력하면 바로 저장돼요.</p>` : !rows.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>조건에 맞는 물품이 없어요.</p>` : h`<div className="paps-scroll"><table className="gx-t">
           <thead><tr><th>분류</th><th className="gx-nm">품명</th><th>수량</th><th>상태</th><th>보관 장소</th><th>비고</th><th className="gx-ck-h">점검일자</th><th></th></tr></thead>
           <tbody>${rows.map((x) => h`<tr key=${x.id} className=${cn(x.cond !== "양호" && "chk")}>
