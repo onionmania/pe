@@ -1776,3 +1776,17 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .gx-t:not(.ct) th:nth-child(5), .gx-t:not(.ct) td:nth-child(5) { width: 96px; min-width: 0; }
 .gx-t:not(.ct) td:nth-child(5) .gx { padding: 0 5px; font-size: 13px; }
 @media (max-width: 700px) { .gx-search { flex: 1 1 100%; max-width: none; } }
+
+/* ===== 업데이트 48: 물품 대장 열 간격 통일 · 가운데 정렬 ===== */
+.gx-t.gear-t:not(.ct) { table-layout: fixed; width: 100%; min-width: 800px; border-collapse: separate; border-spacing: 0; }
+.gx-t.gear-t:not(.ct) th, .gx-t.gear-t:not(.ct) td { padding: 4px 6px; text-align: center; }
+.gx-t.gear-t:not(.ct) th.l, .gx-t.gear-t:not(.ct) td.l { text-align: left; }
+.gx-t.gear-t:not(.ct) th:nth-child(1) { width: 72px; } .gx-t.gear-t:not(.ct) th:nth-child(3) { width: 72px; } .gx-t.gear-t:not(.ct) th:nth-child(4) { width: 92px; }
+.gx-t.gear-t:not(.ct) th:nth-child(5) { width: 116px; } .gx-t.gear-t:not(.ct) th:nth-child(7) { width: 116px; } .gx-t.gear-t:not(.ct) th:nth-child(8) { width: 44px; }
+.gx-t.gear-t:not(.ct) .gx { width: 100%; text-align: center; padding: 0 4px; font-size: 13px; }
+.gx-t.gear-t:not(.ct) td.l .gx, .gx-t.gear-t:not(.ct) .gx-nm .gx { text-align: left; padding: 0 8px; }
+.gx-t.gear-t:not(.ct) .gx-nm { min-width: 0; }
+.gx-t.gear-t:not(.ct) .gx-q { width: 100%; }
+.gx-t.gear-t:not(.ct) .gx-cond { width: 100%; padding: 0 4px; }
+.gx-t.gear-t:not(.ct) .gx-ck { width: 100%; padding: 0 4px; text-align: center; }
+.gx-t.gear-t:not(.ct) td:nth-child(8) { text-align: center; }

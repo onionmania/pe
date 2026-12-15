@@ -46,7 +46,7 @@
   function Gear() {
     const S = PE.useStore(); const { yd } = S;
     const items = yd.gear || [];
-    const [cat, setCat] = useState(""); const [q, setQ] = useState(""); const [del, setDel] = useState(null); const [imp, setImp] = useState(false);
+    const [cat, setCat] = useState(""); const [q, setQ] = useState(""); const [del, setDel] = useState(null); const [imp, setImp] = useState(false); const [ckId, setCkId] = useState(null);
     const upd = (fn) => S.updYear((y) => ({ ...y, gear: fn(y.gear || []) }));
     const set = (id, patch) => upd((g) => g.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     const add = () => upd((g) => [{ id: PE.uid(), cat: cat || "", name: "", qty: 1, cond: "양호", place: "", memo: "", chk: "" }, ...g]);
@@ -65,18 +65,21 @@
             <${PE.Button} size="sm" disabled=${!rows.length} onClick=${down}>${I("download")} 엑셀<//>
             <${PE.Button} size="sm" variant="primary" onClick=${add}>${I("plus")} 물품 추가<//></div></div>
         <div className="gx-bar">${cats.length ? h`<div className="cc-row"><button type="button" className="cc" aria-pressed=${!cat} onClick=${() => setCat("")}>전체</button>${cats.map((c) => h`<button key=${c} type="button" className="cc" aria-pressed=${cat === c} onClick=${() => setCat(cat === c ? "" : c)}>${c}</button>`)}</div>` : null}</div>
-        ${!items.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>‘물품 추가’를 눌러 체육 용품을 한 줄씩 적어 보세요. 입력하면 바로 저장돼요.</p>` : !rows.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>조건에 맞는 물품이 없어요.</p>` : h`<div className="paps-scroll"><table className="gx-t">
-          <thead><tr><th>분류</th><th className="gx-nm">품명</th><th>수량</th><th>상태</th><th>보관 장소</th><th>비고</th><th className="gx-ck-h">점검일자</th><th></th></tr></thead>
+        ${!items.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>‘물품 추가’를 눌러 체육 용품을 한 줄씩 적어 보세요. 입력하면 바로 저장돼요.</p>` : !rows.length ? h`<p className="card-sub" style=${{ padding: "8px 2px" }}>조건에 맞는 물품이 없어요.</p>` : h`<div className="paps-scroll"><table className="gx-t gear-t">
+          <thead><tr><th>분류</th><th className="gx-nm l">품명</th><th>수량</th><th>상태</th><th>보관 장소</th><th className="l">비고</th><th className="gx-ck-h">점검일자</th><th></th></tr></thead>
           <tbody>${rows.map((x) => h`<tr key=${x.id} className=${cn(x.cond !== "양호" && "chk")}>
             <td><${Cell} label="분류" list="gx-cats" value=${x.cat} onCommit=${(v) => set(x.id, { cat: v.trim() })} /></td>
-            <td className="gx-nm"><${Cell} label="품명" value=${x.name} placeholder="예: 농구공 6호" onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
+            <td className="gx-nm l"><${Cell} label="품명" value=${x.name} placeholder="예: 농구공 6호" onCommit=${(v) => set(x.id, { name: v.trim() })} /></td>
             <td><${Cell} label="수량" className="num gx-q" value=${x.qty} onCommit=${(v) => set(x.id, { qty: /^\d+$/.test(v.trim()) ? Number(v.trim()) : v.trim() })} /></td>
             <td><button type="button" className=${cn("gx-cond", "c" + Math.max(0, COND.indexOf(x.cond)))} aria-label=${"상태: " + x.cond + ". 누르면 바뀌어요"} onClick=${() => set(x.id, { cond: COND[(COND.indexOf(x.cond) + 1) % COND.length] })}>${x.cond}</button></td>
             <td><${Cell} label="보관 장소" value=${x.place} onCommit=${(v) => set(x.id, { place: v.trim() })} /></td>
-            <td><${Cell} label="비고" value=${x.memo} onCommit=${(v) => set(x.id, { memo: v.trim() })} /></td>
-            <td className="gx-ck-c"><button type="button" className=${cn("gx-ck", x.chk && "on")} aria-label=${x.chk ? "점검일자 " + x.chk + ". 누르면 오늘 날짜로 바뀌어요" : "누르면 오늘 날짜가 입력돼요"} onClick=${() => set(x.id, { chk: PE.today() })}>${x.chk || "탭해서 입력"}</button>${x.chk ? h`<button type="button" className="gx-ck-x" aria-label="점검일자 지우기" onClick=${() => set(x.id, { chk: "" })}>×</button>` : null}</td>
+            <td className="l"><${Cell} label="비고" value=${x.memo} onCommit=${(v) => set(x.id, { memo: v.trim() })} /></td>
+            <td className="gx-ck-c"><button type="button" className=${cn("gx-ck", x.chk && "on")} aria-label=${x.chk ? "점검일자 " + x.chk + ". 누르면 바꾸거나 지울 수 있어요" : "누르면 오늘 날짜가 입력돼요"} onClick=${() => (x.chk ? setCkId(x.id) : set(x.id, { chk: PE.today() }))}>${x.chk || "탭해서 입력"}</button></td>
             <td><${PE.Button} icon size="sm" variant="ghost" aria-label="이 줄 삭제" onClick=${() => setDel(x.id)}>${I("trash")}<//></td></tr>`)}</tbody></table></div>`}
         <datalist id="gx-cats">${[...new Set([...cats, ...PRESET])].map((c) => h`<option key=${c} value=${c} />`)}</datalist></section>
+      ${ckId ? h`<${PE.Dialog} open=${true} onClose=${() => setCkId(null)} narrow><h2>점검일자</h2>
+        <p className="card-sub">${(items.find((x) => x.id === ckId) || {}).name || "이 물품"}의 점검일자는 ${(items.find((x) => x.id === ckId) || {}).chk} 예요. 어떻게 할까요?</p>
+        <div className="dialog-foot"><div><${PE.Button} variant="danger" onClick=${() => { set(ckId, { chk: "" }); setCkId(null); }}>지우기<//></div><div><${PE.Button} onClick=${() => setCkId(null)}>그대로 두기<//><${PE.Button} variant="primary" onClick=${() => { set(ckId, { chk: PE.today() }); setCkId(null); }}>오늘(${PE.today()})로 바꾸기<//></div></div><//>` : null}
       ${imp ? h`<${ImportDialog} count=${items.length} onClose=${() => setImp(false)} onApply=${(l, replace) => { upd((g) => (replace ? l : [...g, ...l])); setImp(false); }} />` : null}
       <${PE.ConfirmDialog} open=${!!delItem} danger title=${`‘${delItem && delItem.name ? delItem.name : "이 물품"}’을 삭제할까요?`} body="대장에서 이 줄이 지워져요." confirmLabel="삭제" onClose=${() => setDel(null)} onConfirm=${() => { upd((g) => g.filter((x) => x.id !== del)); setDel(null); }} />
     </div>`;
