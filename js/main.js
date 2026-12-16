@@ -31,7 +31,7 @@
         <nav className="topnav" aria-label="메뉴">${NAVV.map(link)}</nav>
         <span className="grow"></span>${VIEW ? h`<span className="view-badge">보기 전용</span>` : h`<${PE.SaveBadge} s=${S.saveS} />`}
         <${PE.Button} icon variant="ghost" data-pop-ignore="1" aria-label="설정" onClick=${(e) => openGear(e, true)}>${I("gear")}<//></header>
-      ${VIEW ? h`<div className="sample-bar view-bar"><span>학교 게시용 보기 전용 화면이에요. 선생님이 고치면 자동으로 바뀌고, 여기서는 수정되지 않아요.</span></div>` : null}
+      ${VIEW ? h`<div className="sample-bar view-bar"><span>학교 게시용 페이지입니다. 보기 전용이라 수정할 수 없습니다.</span></div>` : null}
       ${S.sample ? h`<div className="sample-bar"><span>샘플 데이터를 둘러보는 중이에요. 고쳐도 저장되지 않고, 새로고침하면 처음으로 돌아가요.</span><${PE.Button} size="sm" variant="primary" onClick=${S.exitSample}>구글로 로그인<//></div>` : null}
       <div className="main"><${Boundary} key=${r}><${Page} /><//></div>
       <nav className="tabbar" aria-label="메뉴">${NAVV.map((n) => h`<a key=${n.to} href=${"#" + n.to} aria-current=${r === n.to ? "page" : undefined}>${I(n.icon)}${n.short || n.label}</a>`)}
