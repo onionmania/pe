@@ -1800,3 +1800,8 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .share-row { display: flex; gap: 6px; align-items: center; }
 .share-row .input { flex: 1 1 0; min-width: 0; height: 32px; width: auto; }
 .share-row .btn { flex: 0 0 76px; width: 76px; min-width: 0; padding: 0 4px; justify-content: center; white-space: nowrap; }
+
+/* ===== 업데이트 52: 점수판 되돌리기를 점수 아래로 ===== */
+.sb-undo-row { display: flex; justify-content: center; padding: 2px 0 4px; }
+.sb-undo { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 999px; border: var(--border-w) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.sb-undo:disabled { opacity: .4; cursor: default; }

@@ -441,18 +441,20 @@
       <div className="sb-chips">${list.map((sid) => { const k = ord.indexOf(sid); return h`<button key=${sid} ref=${(el) => { refs.current[sid] = el; }} type="button" className="cc sb-oc" aria-pressed=${k >= 0} onClick=${() => setOrd(k >= 0 ? ord.filter((q) => q !== sid) : [...ord, sid])}><i className=${cn("sb-no num", k < 0 && "ph")}>${k >= 0 ? k + 1 : ""}</i>${sname(sid)}</button>`; })}</div></div>`;
   }
 
+  /* 대회와 상관없이 쓰는 자유 경기: A팀 vs B팀, 점수만 세요 (저장 안 함) */
+  const FREE = { id: "__free", free: true, name: "자유 경기", format: "free", scoring: "score", target: 0, draw: true, out: {}, matches: [], res: {}, entrants: [{ id: "A", name: "A팀", members: [] }, { id: "B", name: "B팀", members: [] }] };
   function Scoreboard({ comps, students, onClose, onSave }) {
     const [step, setStep] = useState(0); const [cid, setCid] = useState(null); const [a, setA] = useState(null); const [b, setB] = useState(null);
     const [first, setFirst] = useState("a"); const [rule, setRule] = useState("alt"); const [n, setN] = useState(1);
     const [pen, setPen] = useState({ on: false, a: 0, b: 0 }); const [oa, setOa] = useState([]); const [ob, setOb] = useState([]); const [ev, setEv] = useState([]); const [log, setLog] = useState([]); const [saved, setSaved] = useState(false);
-    const c = comps.find((x) => x.id === cid) || null;
+    const c = cid === "__free" ? FREE : comps.find((x) => x.id === cid) || null; const free = !!(c && c.free);
     const byId = useMemo(() => new Map(students.map((x) => [x.id, x])), [students]);
     const E = useMemo(() => new Map((c ? c.entrants : []).map((e) => [e.id, e])), [c]);
     const nm = (id) => (E.get(id) ? E.get(id).name : "");
     const mem = (id) => ((E.get(id) || {}).members || []).filter((sid) => byId.has(sid));
     const sname = (sid) => (byId.get(sid) || {}).name || "";
     /* 이 대회에서 아직 안 한 경기 (바로 불러오기용) + 두 참가자에 연결된 경기 찾기 */
-    const matches = useMemo(() => { if (!c) return []; if (c.format === "league") return c.matches.map((x) => ({ key: x.id, a: x.a, b: x.b, res: c.res[x.id], label: `${x.round + 1}라운드` })); const br = bracket(c); return [...br.rounds.flat().filter((x) => !x.bye), ...(br.third ? [br.third] : [])].map((x) => ({ ...x, label: x.name })); }, [c]);
+    const matches = useMemo(() => { if (!c || c.free) return []; if (c.format === "league") return c.matches.map((x) => ({ key: x.id, a: x.a, b: x.b, res: c.res[x.id], label: `${x.round + 1}라운드` })); const br = bracket(c); return [...br.rounds.flat().filter((x) => !x.bye), ...(br.third ? [br.third] : [])].map((x) => ({ ...x, label: x.name })); }, [c]);
     const ready = matches.filter((x) => x.a && x.b && !x.res);
     const link = a && b ? matches.find((x) => x.a && x.b && ((x.a === a && x.b === b) || (x.a === b && x.b === a)) && !x.res) || matches.find((x) => x.a && x.b && ((x.a === a && x.b === b) || (x.a === b && x.b === a))) : null;
     const choose = (id) => { if (id === a) setA(null); else if (id === b) setB(null); else if (!a) setA(id); else if (!b) setB(id); else setB(id); };
@@ -488,7 +490,7 @@
 return h`<${PE.Dialog} open=${true} onClose=${onClose} wide full>
       <div className=${cn("stu-head", step === 3 && "sbh")}><h2>점수판</h2>${c ? h`<span className="badge">${c.name}</span>` : null}<span className="grow"></span>
         <div className="sb-crumbs">${crumbs.map((t, i) => h`<button key=${t} type="button" className=${cn("sb-crumb", i === step && "on")} disabled=${i > step} onClick=${() => setStep(i)}>${i + 1}. ${t}</button>`)}</div></div>
-      ${step === 0 ? h`<div className="sb-list">${comps.length ? comps.map((x) => h`<button key=${x.id} type="button" className="opt-card" onClick=${() => { setCid(x.id); setA(null); setB(null); setStep(1); }}><b>${x.name}</b><span>${x.format === "league" ? "리그" : "토너먼트"} · ${x.entrants.length}${x.unit === "team" ? "팀" : x.unit === "class" ? "반" : "명"}</span></button>`) : h`<p className="card-sub">먼저 대회를 만들어 주세요.</p>`}</div>` : null}
+      ${step === 0 ? h`<div className="sb-list"><button type="button" className="opt-card" onClick=${() => { setCid("__free"); setA("A"); setB("B"); toServe(); }}><b>자유 경기</b><span>A팀 vs B팀 · 대회와 상관없이 점수만 세요</span></button>${comps.map((x) => h`<button key=${x.id} type="button" className="opt-card" onClick=${() => { setCid(x.id); setA(null); setB(null); setStep(1); }}><b>${x.name}</b><span>${x.format === "league" ? "리그" : "토너먼트"} · ${x.entrants.length}${x.unit === "team" ? "팀" : x.unit === "class" ? "반" : "명"}</span></button>`)}</div>` : null}
       ${step === 1 && c ? h`<div className="sb-pick">
         <div className="sb-vs"><div className=${cn("sb-slot", a && "on")}>${a ? nm(a) : "왼쪽"}</div><b>VS</b><div className=${cn("sb-slot", b && "on")}>${b ? nm(b) : "오른쪽"}</div></div>
         <div className="sb-chips">${c.entrants.map((e) => h`<button key=${e.id} type="button" className=${cn("cc", c.out && c.out[e.id] && "out")} aria-pressed=${e.id === a || e.id === b} onClick=${() => choose(e.id)}>${e.name}</button>`)}</div>
@@ -505,15 +507,17 @@ return h`<${PE.Dialog} open=${true} onClose=${onClose} wide full>
       ${step === 3 && c ? h`<div className="sb-board">
         <div className="sb-top">${topCol("a", a, ca)}${topCol("b", b, cb)}</div>
         <div className="sb-mid">${midCol("a", a, oa)}${midCol("b", b, ob)}</div>
+        <div className="sb-undo-row"><button type="button" className="sb-undo" disabled=${!ev.length} onClick=${() => setEv(ev.slice(0, -1))}>${I("undo")} 방금 점수 취소</button></div>
         ${reach ? h`<p className="sb-reach">목표 ${c.target}점에 닿았어요</p>` : null}
         ${sets && log.length ? h`<div className="sb-log num">${log.map((q, i) => h`<span key=${i}>${i + 1}세트 ${q.a} : ${q.b}</span>`)}</div>` : null}
         <div className="sb-taps">${tapCol("a", a)}${tapCol("b", b)}</div></div>` : null}
-      <div className="dialog-foot"><div>${step === 3 ? h`<${PE.Button} disabled=${!ev.length} aria-label="되돌리기" onClick=${() => setEv(ev.slice(0, -1))}>${I("undo")}<span className="bt"> 되돌리기</span><//>` : null}</div>
+      <div className="dialog-foot"><div></div>
         <div>${step === 3 && sets ? h`<${PE.Button} disabled=${!ev.length} onClick=${endSet}>세트 끝<//>` : null}
-          ${step > 0 ? h`<${PE.Button} onClick=${() => setStep(step - 1)}>이전<//>` : null}
+          ${step > 0 ? h`<${PE.Button} onClick=${() => setStep(step - 1)}>${step === 3 ? "서브 설정" : "이전"}<//>` : null}
           ${step === 1 ? h`<${PE.Button} variant="primary" disabled=${!(a && b)} onClick=${toServe}>다음<//>` : null}
           ${step === 2 ? h`<${PE.Button} variant="primary" onClick=${start}>시작<//>` : null}
-          ${step === 3 ? h`<${PE.Button} variant="primary" disabled=${!canSave || saved} onClick=${doSave} title=${link ? "" : "이 두 사람(팀)의 경기가 대회에 없어요"}>${saved ? "저장했어요" : "결과 저장"}<//>` : null}
+          ${step === 3 && free ? h`<${PE.Button} disabled=${!ev.length && !log.length} onClick=${() => { setEv([]); setLog([]); }}>점수 초기화<//>` : null}
+          ${step === 3 && !free ? h`<${PE.Button} variant="primary" disabled=${!canSave || saved} onClick=${doSave} title=${link ? "" : "이 두 사람(팀)의 경기가 대회에 없어요"}>${saved ? "저장했어요" : "결과 저장"}<//>` : null}
           <${PE.Button} onClick=${onClose}>닫기<//></div></div><//>`;
   }
 
