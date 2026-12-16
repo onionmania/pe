@@ -1805,3 +1805,7 @@ button.day-now.open { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 55
 .sb-undo-row { display: flex; justify-content: center; padding: 2px 0 4px; }
 .sb-undo { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 999px; border: var(--border-w) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
 .sb-undo:disabled { opacity: .4; cursor: default; }
+
+/* ===== 업데이트 53: 보기 전용 안내 눈에 띄게 (노랑 바탕 + 검정 글씨) ===== */
+.view-bar { background: #ffd60a !important; color: #111 !important; border: 2px solid #111; border-radius: 12px; font-weight: 800; font-size: 14px; padding: 9px 16px; box-shadow: 0 3px 0 #111; }
+.view-bar span { color: #111; }
